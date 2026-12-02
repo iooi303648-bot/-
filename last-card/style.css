@@ -1,6 +1,6 @@
 /* 마지막 한 장 — 화면 꾸미기
    게임 화면은 1366×650 크기로 만들고, 창 크기에 맞춰 통째로 확대·축소해요 (app.js의 fitStage).
-   탁자 모양은 body의 data-look 으로 바꿔요: felt(초록 천) / wood(나무) / navy(남색 천) */
+   탁자 모양은 body의 data-look 으로 바꿔요: wood(나무, 기본) / felt(초록 천) / navy(남색 천) */
 :root {
   --c-r: #d4443a;
   --c-b: #2c6bbd;

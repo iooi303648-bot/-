@@ -1,7 +1,7 @@
 // 마지막 한 장 — 화면과 버튼을 연결하는 코드
 (function () {
   "use strict";
-  const VERSION = "20261202-0459";
+  const VERSION = "20261202-0508";
   const R = self.Rules;
   const Bot = self.Bot;
   const { cleanText } = self.ChatFilter;
