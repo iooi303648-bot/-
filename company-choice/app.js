@@ -276,14 +276,14 @@
   }
 
   function salesCard(p) {
-    var f = p.after[0] - p.before[0];
+    var f = (p.dayAfter || p.after)[0] - p.before[0];
     var faces = Math.min(14, Math.max(2, Math.round(p.customers / 5)));
     var people = '';
     for (var i = 0; i < faces; i++) people += '<span class="guest" style="--i:' + i + '">' + ['🧑', '👩', '👦', '👧', '👨', '👵', '🧓'][i % 7] + '</span>';
     return '<div class="sales ' + (f > 0 ? 'up' : f < 0 ? 'down' : '') + '">' +
-      '<div class="sales-top"><span>🧾 오늘 영업</span><b><span id="count">' + p.customers + '</span>명</b></div>' +
+      '<div class="sales-top"><span>🧾 오늘 온 손님</span><b><span id="count">' + p.customers + '</span>명</b></div>' +
       '<div class="guests" aria-hidden="true">' + people + '</div>' +
-      '<div class="sales-money">' + (f > 0 ? '💰 금고가 늘었어요' : f < 0 ? '💸 돈이 나갔어요' : '🪙 금고는 그대로') + '</div></div>';
+      '<div class="sales-money">' + (f > 0 ? '💰 경영 자금이 ' + f + ' 늘었어요' : f < 0 ? '💸 경영 자금이 ' + (-f) + ' 줄었어요' : '🪙 경영 자금은 그대로예요') + '</div></div>';
   }
 
   function bindDecision(day) {

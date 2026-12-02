@@ -65,7 +65,7 @@
     var record = {
       day: day.id, kind: day.kind || 'choice', topic: day.topic, title: day.title, choice: day.kind === 'event' ? null : index,
       label: label, headline: headline, text: text, parts: parts, passives: pas,
-      before: before, steps: steps, after: fin, customers: customers, crisis: crisis, rescue: null
+      before: before, steps: steps, after: fin, dayAfter: fin.slice(), customers: customers, crisis: crisis, rescue: null
     };
     return Object.assign({}, state, {
       scores: fin, raw: add(add(state.raw, main), pasDelta), flags: flags,
