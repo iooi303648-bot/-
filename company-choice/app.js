@@ -185,7 +185,7 @@
     var day = E.getDay(state), p = state.pending, si = stepInfo(p);
     var isEvent = day.kind === 'event';
     var scene;
-    if (!p) scene = (isEvent ? '<div class="event-stamp">⚡ 돌발 사건</div>' : '') + '<div class="bubble"><b>' + esc(day.speaker) + '</b><p>' + esc(day.body) + '</p></div>';
+    if (!p) scene = isEvent ? '<div class="event-stamp">⚡ 돌발 사건</div>' : '';
     else if (!si.final) scene = '<div class="event-stamp">⚡ 소식 ' + si.step + ' / ' + si.n + '</div>';
     else if (p.crisis && !p.rescue) scene = crisisOverlay();
     else scene = salesCard(p);
@@ -210,15 +210,14 @@
   }
 
   function decisionView(day) {
-    var later = day.choices.some(function (c) { return c.flag; });
     return '<div class="kicker"><span class="day-badge">DAY ' + dd(day.id) + '</span>' + esc(day.topic) + '</div>' +
       '<h1 class="q-title">' + esc(day.title) + '</h1>' +
+      '<div class="say"><b>' + esc(day.speaker) + '</b><p>' + esc(day.body) + '</p></div>' +
       '<div class="choices">' + day.choices.map(function (c, i) {
         return '<button class="choice" data-choice="' + i + '"><span class="key" aria-hidden="true">' + (i ? 'B' : 'A') + '</span>' +
           '<span class="c-copy"><strong>' + esc(c.label) + '</strong><small>' + esc(c.desc) + '</small></span>' +
           '<span class="stamp" aria-hidden="true">결정!</span></button>';
-      }).join('') + '</div>' +
-      '<p class="hint">' + (later ? '⏳ 이 선택은 며칠 뒤에 돌아올 수 있어요 · ' : '') + '키보드 1 · 2로도 골라요</p>';
+      }).join('') + '</div>';
   }
 
   function eventView(day) {
@@ -226,9 +225,9 @@
     var cause = state.history.find(function (h) { return h.day === memo; });
     return '<div class="kicker event"><span class="day-badge hot">DAY ' + dd(day.id) + '</span>돌발 사건</div>' +
       '<h1 class="q-title">' + esc(day.title) + '</h1>' +
-      '<p class="body-text">' + esc(day.body) + '</p>' +
+      '<div class="say"><b>' + esc(day.speaker) + '</b><p>' + esc(day.body) + '</p></div>' +
       (cause ? '<div class="memo">📌 기억나요? <b>DAY ' + cause.day + '</b>에 <b>“' + esc(cause.label) + '”</b>을(를) 골랐어요.</div>' : '') +
-      '<button class="big-btn hot" id="event-open">무슨 일이 생겼는지 보기 ▶</button>';
+      '<button class="flip-card" id="event-open"><span class="flip-mark" aria-hidden="true">⚡</span><b>결과 카드 뒤집기</b><small>무슨 일이 생겼을까요?</small></button>';
   }
 
   function deltaChips(delta) {
@@ -262,6 +261,7 @@
       var ch = day.choices && day.choices[p.choice];
       if (ch && ch.flag) html += '<div class="memo later">⏳ 이 선택의 결과는 며칠 뒤에 다시 찾아와요.</div>';
     }
+    if (!p.crisis && !p.passives.length && (!isEvent || si.n === 1)) html += ledger(p);
     if (p.passives.length) {
       html += '<div class="passives"><b>⚠️ 가게 상태</b>' + p.passives.map(function (x) { return '<span class="ps">' + esc(x.text) + ' ' + deltaChips(x.delta) + '</span>'; }).join('') + '</div>';
     }
@@ -273,6 +273,16 @@
     var ready = E.canAdvance(state);
     html += '<button class="big-btn" id="next" ' + (ready ? '' : 'disabled') + '>' + (state.day === 19 ? '이사회 열기 💰' : '다음 날로 ▶') + '</button>';
     return html;
+  }
+
+  // 하루 정산: 네 가지 점수가 오늘 어떻게 바뀌었는지 한눈에
+  function ledger(p) {
+    return '<div class="ledger"><b>📒 하루 정산</b><div class="ledger-grid">' + D.STATS.map(function (st, i) {
+      var a = p.before[i], z = p.after[i], d = z - a;
+      return '<div class="lg-row"><i class="stat-icon ' + st.key + '" aria-hidden="true"></i><span class="lg-name">' + st.short + '</span>' +
+        '<span class="lg-bar" style="--c:' + st.color + '"><i style="width:' + z * 10 + '%"></i></span>' +
+        '<span class="lg-num ' + (d > 0 ? 'up' : d < 0 ? 'down' : '') + '">' + a + ' → ' + z + '</span></div>';
+    }).join('') + '</div></div>';
   }
 
   function salesCard(p) {
@@ -307,6 +317,8 @@
       if (si.final && !motion) countUp();
       announce(p.parts[0].headline);
     };
+    var flip = $('#event-open');
+    if (flip) { flip.classList.add('flipping'); sfx('pick'); }
     if (btn) { btn.classList.add('picked'); $$('.choice').forEach(function (b) { if (b !== btn) b.classList.add('dim'); }); sfx('stamp'); }
     if (motion) go(); else setTimeout(go, day.kind === 'event' ? 150 : 520);
   }
@@ -578,6 +590,13 @@
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { save(); stopMusic(); } else startMusic(); });
   window.addEventListener('pagehide', save);
+  // 게임 화면(1366×650)을 창 크기에 맞춰 통째로 키우거나 줄여요. 큰 모니터에서도 크롬북과 같은 모양으로 보여요.
+  function fitStage() {
+    var sc = Math.min(window.innerWidth / 1366, window.innerHeight / 650);
+    document.documentElement.style.setProperty('--s', String(Math.max(0.3, sc)));
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
   document.documentElement.classList.toggle('reduce-motion', motion);
   renderHome();
 })();
