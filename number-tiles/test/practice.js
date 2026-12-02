@@ -13,7 +13,7 @@ async function open(browser, opts) {
     let file = path.join(__dirname, "..", "..", decodeURIComponent(u.pathname));
     if (file.endsWith("/")) file += "index.html";
     if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "" });
-    const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain" }[path.extname(file)] || "application/octet-stream";
+    const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain", ".png": "image/png" }[path.extname(file)] || "application/octet-stream";
     route.fulfill({ status: 200, contentType: type + "; charset=utf-8", body: fs.readFileSync(file) });
   });
   // 진짜 Firebase는 여기서 닿지 않으니 막아 둬요 → 오프라인 안내 + 연습 모드 확인

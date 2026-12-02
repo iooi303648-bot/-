@@ -1,4 +1,4 @@
-// 줄줄이 숫자 — 게임 규칙 (화면/네트워크와 상관없는 순수한 로직)
+// 두루미큐브 — 게임 규칙 (화면/네트워크와 상관없는 순수한 로직)
 //
 // 타일 106장: 1~13 숫자 × 4가지 색 × 2벌 = 104장 + 웃는 별(조커) 2장.
 // 한 사람에게 14장씩. 내 차례에 할 수 있는 일:
@@ -21,6 +21,7 @@
   const FIRST_MELD_OPTIONS = [30, 0];
   const TURN_OPTIONS = [60, 120, 180, 0];
   const CHAT_KEEP = 40;
+  const START_DELAY_MS = 4000;
 
   // ---------- 타일 ----------
   function isJoker(id) { return id >= 104; }
@@ -228,12 +229,15 @@
   function addPlayer(state, id, name) {
     const existing = findPlayer(state, id);
     if (existing) {
-      if (state.phase === "lobby") existing.name = name;
+      if (state.phase === "lobby" && !state.players.some((p) => p !== existing && p.name === name)) existing.name = name;
       return state;
     }
     if (state.phase !== "lobby") throw new Error("이미 게임이 시작된 방이에요.");
     if (state.players.length >= MAX_PLAYERS) throw new Error(`방이 꽉 찼어요. (최대 ${MAX_PLAYERS}명)`);
-    state.players.push({ id, name, rack: [], opened: false });
+    // 같은 이름이 있으면 뒤에 숫자를 붙여요 (누가 누군지 헷갈리지 않게)
+    let unique = name;
+    for (let n = 2; state.players.some((p) => p.name === unique); n++) unique = `${name}${n}`;
+    state.players.push({ id, name: unique, rack: [], opened: false });
     return state;
   }
 
@@ -271,7 +275,7 @@
     state.phase = "play";
     state.turn = 0;
     state.turnNo = 1;
-    state.turnStart = now;
+    state.turnStart = now + START_DELAY_MS; // 순서 알림을 보는 동안은 시간이 안 가요
     state.passes = 0;
     state.lastMove = null;
     state.winnerId = null;

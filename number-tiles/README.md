@@ -1,4 +1,4 @@
-# 🔢 줄줄이 숫자
+# 🔢 두루미큐브
 
 같은 색으로 이어지는 숫자, 또는 같은 숫자 다른 색으로 줄을 만들어
 받침대의 타일을 먼저 다 내려놓으면 이기는 2~4명용 타일 게임이에요.
@@ -55,7 +55,8 @@ Firebase 콘솔 → Realtime Database → **규칙** 탭이 아래와 같은지 
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `index.html`, `style.css` | 화면 |
+| `index.html`, `style.css`, `chalk.css` | 화면과 칠판 디자인 |
+| `assets/chalk-friends.png` | 직접 만든 분필 타일 그림 |
 | `app.js` | 버튼과 화면 연결, 끌어서 놓기 |
 | `rules.js` | 게임 규칙 |
 | `bot.js` | 연습 모드 로봇 |

@@ -3,18 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1d2531" />
-    <meta name="app-version" content="20261127-0440" />
-    <title>줄줄이 숫자</title>
+    <meta name="theme-color" content="#35423c" />
+    <meta name="app-version" content="20261202-0335" />
+    <title>두루미큐브</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Sunflower:wght@700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css?v=20261127-0440" />
+    <link rel="stylesheet" href="style.css?v=20261202-0335" />
+    <link rel="stylesheet" href="chalk.css?v=20261202-0335" />
   </head>
   <body>
     <main class="app">
       <header class="topbar">
-        <div class="logo" aria-label="줄줄이 숫자"><span class="logo-tiles" aria-hidden="true"><i class="r">1</i><i class="b">2</i><i class="y">3</i></span><b>줄줄이 숫자</b></div>
+        <div class="logo" aria-label="두루미큐브"><span class="logo-tiles" aria-hidden="true"><i class="r">1</i><i class="b">2</i><i class="y">3</i></span><b>두루미큐브</b></div>
         <div id="opponents" class="opponents" aria-label="친구들"></div>
         <div class="tools">
           <button id="home-btn" class="chip hidden">← 처음으로</button>
@@ -26,13 +27,13 @@
       <!-- 첫 화면 -->
       <section id="home" class="screen home" aria-label="게임 시작">
         <div class="home-art" aria-hidden="true">
-          <div class="felt-card">
-            <div class="art-row"><i class="t r">4</i><i class="t r">5</i><i class="t r">6</i><i class="t r">7</i></div>
-            <div class="art-row"><i class="t b">9</i><i class="t y">9</i><i class="t k">9</i><i class="t star"></i></div>
-            <div class="art-row"><i class="t k">11</i><i class="t k">12</i><i class="t k">13</i></div>
+          <div class="felt-card"><div class="art-brand">두루미큐브</div>
+            <div class="art-row"><i class="t r">4<small>●</small></i><i class="t r">5<small>●</small></i><i class="t r">6<small>●</small></i><i class="t r">7<small>●</small></i></div>
+            <div class="art-row"><i class="t b">9<small>▲</small></i><i class="t y">9<small>■</small></i><i class="t k">9<small>◆</small></i><i class="t star"></i></div>
+            <img class="chalk-friends" src="assets/chalk-friends.png?v=20261202-0335" alt="" width="700" height="358" draggable="false" />
           </div>
         </div>
-        <div class="entry">
+        <div class="entry"><div class="entry-heading"><h1 class="entry-title">게임 시작</h1><img class="entry-mascot" src="assets/chalk-friends.png?v=20261202-0335" alt="" width="112" height="64" draggable="false" /></div>
           <label class="field" for="name">내 이름<input id="name" maxlength="8" placeholder="이름이나 별명" autocomplete="off" /></label>
           <button id="create" class="btn primary big" disabled>새 방 만들기</button>
           <div class="divider"><span>열려 있는 방</span></div>
@@ -100,12 +101,12 @@
       </section>
       <div id="chat-peek" class="chat-peek hidden" aria-hidden="true"></div>
     </main>
-    <script src="firebase-config.js?v=20261127-0440"></script>
-    <script src="rules.js?v=20261127-0440"></script>
-    <script src="bot.js?v=20261127-0440"></script>
-    <script src="chat-filter.js?v=20261127-0440"></script>
-    <script src="sound.js?v=20261127-0440"></script>
-    <script src="net.js?v=20261127-0440"></script>
-    <script src="app.js?v=20261127-0440"></script>
+    <script src="firebase-config.js?v=20261202-0335"></script>
+    <script src="rules.js?v=20261202-0335"></script>
+    <script src="bot.js?v=20261202-0335"></script>
+    <script src="chat-filter.js?v=20261202-0335"></script>
+    <script src="sound.js?v=20261202-0335"></script>
+    <script src="net.js?v=20261202-0335"></script>
+    <script src="app.js?v=20261202-0335"></script>
   </body>
 </html>

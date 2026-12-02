@@ -24,7 +24,7 @@ async function newPlayer(browser, opts = {}) {
     let file = path.join(__dirname, "..", "..", decodeURIComponent(u.pathname));
     if (file.endsWith("/")) file += "index.html";
     if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "" });
-    const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain" }[path.extname(file)] || "application/octet-stream";
+    const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain", ".png": "image/png" }[path.extname(file)] || "application/octet-stream";
     route.fulfill({ status: 200, contentType: type + "; charset=utf-8", body: fs.readFileSync(file) });
   });
   await ctx.route("https://www.gstatic.com/firebasejs/**", (route) => {

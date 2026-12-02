@@ -1,7 +1,7 @@
-// 줄줄이 숫자 — 화면과 버튼을 연결하는 코드
+// 두루미큐브 — 화면과 버튼을 연결하는 코드
 (function () {
   "use strict";
-  const VERSION = "20261127-0440";
+  const VERSION = "20261202-0335";
   const R = self.Rules;
   const Bot = self.Bot;
   const { cleanText } = self.ChatFilter;
@@ -162,6 +162,11 @@
     if (!name) {
       $("name").focus();
       toast("이름을 먼저 써 주세요.");
+      return null;
+    }
+    if (cleanText(name) !== name.replace(/\s+/g, " ").trim()) {
+      $("name").focus();
+      toast("친구들이 보기 좋은 이름으로 바꿔 주세요.");
       return null;
     }
     save("nt-name", name);
@@ -528,7 +533,7 @@
     }
     if (!sets.length && !editing) nodes.push(el("p", "board-empty", "아직 판이 비어 있어요"));
     board.replaceChildren(...nodes);
-    fitTiles(board, "--bt", 46, 24);
+    fitTiles(board, "--bt", 46, board.clientWidth < 600 ? 18 : 24);
 
     const note = $("board-note");
     let text = noteText;
@@ -544,7 +549,7 @@
   function fitTiles(box, varName, max, min) {
     let size = max;
     box.style.setProperty(varName, size + "px");
-    while (size > min && box.scrollHeight > box.clientHeight + 1) {
+    while (size > min && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1)) {
       size -= 2;
       box.style.setProperty(varName, size + "px");
     }
@@ -822,7 +827,7 @@
       return;
     }
     const left = Math.max(0, state.turnStart + state.settings.turnSec * 1000 - now());
-    const sec = Math.ceil(left / 1000);
+    const sec = Math.min(state.settings.turnSec, Math.ceil(left / 1000));
     const text = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     document.querySelectorAll(".opp-timer").forEach((n) => {
       n.textContent = text;
@@ -1071,7 +1076,7 @@
     net = online;
     const badge = $("mode-badge");
     if (online) {
-      badge.textContent = "온라인 · 다른 기기와 함께할 수 있어요";
+      badge.textContent = "온라인으로 연결됐어요";
       badge.classList.add("online");
       $("create").disabled = false;
       online.watchLobby(
@@ -1082,8 +1087,8 @@
       if (savedRoom) await joinRoom(savedRoom, { silent: true });
     } else {
       badge.textContent = location.protocol === "file:"
-        ? "파일로 열었어요 · 혼자 연습하기만 할 수 있어요"
-        : "온라인에 연결하지 못했어요 · 혼자 연습하기는 할 수 있어요";
+        ? "파일로 열었어요 · 연습 모드"
+        : "연결되지 않았어요 · 연습은 할 수 있어요";
       badge.classList.add("offline");
       renderOpenRooms();
     }
@@ -1095,5 +1100,6 @@
   });
 
   // 테스트용 (화면 검사 스크립트가 읽어요)
-  self.__nt = { get state() { return state; }, get draft() { return draft; }, myId };
+  // 실제 게임 주소에서는 만들지 않아요 (개발자 도구로 남의 타일을 쉽게 보지 못하게)
+  if (location.hostname === "localhost") self.__nt = { get state() { return state; }, get draft() { return draft; }, myId };
 })();
