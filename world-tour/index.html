@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#192d58">
+<meta name="app-version" content="20261203-0500">
+<title>주사위 세계여행</title>
+<link rel="stylesheet" href="board.css?v=20261203-0500">
+<link rel="stylesheet" href="online.css?v=20261203-0500">
+</head>
+<body data-screen="home">
+<div id="stage" class="stage">
+<header class="topbar">
+  <div class="brand" aria-label="주사위 세계여행"><span class="brand-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 3h10l3 9-4 5 5 12H7l5-12-4-5Z" fill="currentColor"/><path d="M10 25h12" stroke="#192d58" stroke-width="2"/></svg></span><span>주사위 세계여행</span><small>WORLD TOUR</small></div>
+  <nav>
+    <button id="home-btn" class="header-button hidden"><span data-icon="home"></span>처음으로</button>
+    <button id="chat-toggle" class="header-button hidden" aria-expanded="false"><span data-icon="chat"></span>채팅<span id="chat-unread" class="chat-unread hidden"></span></button>
+    <button id="rules" class="header-button"><span data-icon="book"></span>게임 방법</button>
+    <button id="sound" class="icon-button" aria-label="소리 끄기" title="소리 끄기" data-icon="sound"></button>
+  </nav>
+</header>
+
+<!-- 첫 화면 -->
+<section id="home" class="screen home" aria-label="게임 시작">
+  <div class="home-art" aria-hidden="true">
+    <div class="mini-board">
+      <svg viewBox="0 0 600 270" class="home-world"><defs><pattern id="hdots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#9dbbd0"/></pattern></defs><g fill="url(#hdots)"><path d="M42 61 78 35 110 40 126 25 162 31 190 53 190 82 162 95 156 121 130 137 117 160 95 141 89 112 63 96 50 98Z"/><path d="M137 146 161 143 189 163 191 186 174 218 158 250 145 239 147 213 131 190 126 166Z"/><path d="M276 67 291 52 313 55 323 44 351 49 361 68 351 90 323 95 310 113 285 103 267 85Z"/><path d="M283 113 317 101 351 121 358 155 339 187 319 221 300 198 294 173 274 151Z"/><path d="M349 52 373 38 400 43 419 31 459 38 491 55 533 59 558 82 536 101 509 110 501 135 474 139 456 117 430 113 408 137 390 115 372 96 352 87Z"/><path d="M488 198 519 184 547 199 557 223 531 235 502 229 480 215Z"/></g><path d="M130 110 Q290 -30 485 121" fill="none" stroke="#477c99" stroke-width="2" stroke-dasharray="5 7"/><circle cx="130" cy="110" r="5" fill="#477c99"/><circle cx="485" cy="121" r="5" fill="#477c99"/><g transform="translate(296 44) rotate(10) scale(1.4)"><path d="M-17 0 0-5 7-19 12-19 7-4 24 0 7 4 12 19 7 19 0 5-17 0Z" fill="#2e628b"/></g></svg>
+      <div class="home-dice"><div class="die" id="home-die1"></div><div class="die" id="home-die2"></div></div>
+      <div class="home-flags" id="home-flags"></div>
+    </div>
+  </div>
+  <div class="entry">
+    <h1 class="home-title">주사위 세계여행</h1>
+    <label class="field" for="name">내 이름<input id="name" maxlength="8" placeholder="이름이나 별명" autocomplete="off"></label>
+    <button id="create" class="big-button" disabled>새 방 만들기</button>
+    <div class="divider"><span>열려 있는 방</span></div>
+    <ul id="room-list" class="room-list" aria-live="polite"><li class="room-empty">방 목록을 불러오는 중…</li></ul>
+    <div class="small-links">
+      <details id="code-join" class="code-join"><summary>방 번호로 들어가기</summary>
+        <div class="join-row"><input id="code" aria-label="방 번호 4자리" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" autocomplete="off"><button id="join" class="small-button">들어가기</button></div>
+      </details>
+      <button id="practice" class="link-button">혼자 연습하기</button>
+    </div>
+    <p id="mode-badge" class="badge">준비하고 있어요…</p>
+  </div>
+</section>
+
+<!-- 대기실 -->
+<section id="lobby" class="screen lobby hidden" aria-label="대기실">
+  <div class="lobby-card">
+    <div class="lobby-head">
+      <div><h1 id="lobby-title">친구를 기다리는 중</h1><p id="lobby-sub" class="sub">친구들은 첫 화면의 방 목록에서 이 방을 눌러요</p></div>
+      <div id="lobby-code" class="lobby-code" role="img"></div>
+    </div>
+    <div class="lobby-body">
+      <div class="lobby-col">
+        <h2>여행자 <span class="muted">(2~4명)</span></h2>
+        <ul id="lobby-players" class="lobby-players"></ul>
+        <div id="bot-row" class="row hidden"><button id="bot-add" class="small-button">로봇 넣기</button><button id="bot-remove" class="small-button">로봇 빼기</button></div>
+      </div>
+      <div class="lobby-col">
+        <h2>규칙 정하기 <span id="settings-who" class="muted"></span></h2>
+        <div class="setting"><span class="setting-name">몇 라운드</span><div id="set-rounds" class="seg" role="group" aria-label="몇 라운드"></div></div>
+        <div class="setting"><span class="setting-name">한 차례 시간</span><div id="set-time" class="seg" role="group" aria-label="한 차례 시간"></div></div>
+      </div>
+    </div>
+    <div class="lobby-foot"><p id="lobby-hint" class="hint" role="status"></p><div class="row"><button id="leave" class="small-button">나가기</button><button id="start" class="big-button hidden">게임 시작</button></div></div>
+  </div>
+</section>
+
+<!-- 게임 -->
+<main id="game" class="screen game-layout hidden">
+ <section class="play-area" aria-label="게임 보드"><div class="board-caption"><div><h1 id="board-title">오늘은, 세계일주.</h1></div><div class="round-chip"><span class="round-word">라운드</span><span><b id="round">01</b><span class="round-max" id="round-max"> / 20</span></span></div></div>
+ <div class="board-wrap"><div id="board" class="board">
+ <div class="board-center"><div class="center-kicker"><span></span> WORLD TOUR BOARD GAME <span></span></div><div class="passport-stamp" aria-hidden="true"><span data-icon="plane"></span><b>BON VOYAGE</b></div>
+ <div class="world-art" aria-hidden="true"><svg viewBox="0 0 600 270"><defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.35" fill="#b6ced4"/></pattern></defs><g fill="url(#dots)"><path d="M42 61 78 35 110 40 126 25 162 31 190 53 190 82 162 95 156 121 130 137 117 160 95 141 89 112 63 96 50 98Z"/><path d="M137 146 161 143 189 163 191 186 174 218 158 250 145 239 147 213 131 190 126 166Z"/><path d="M207 29 232 17 250 29 242 53 223 65 206 49Z"/><path d="M276 67 291 52 313 55 323 44 351 49 361 68 351 90 323 95 310 113 285 103 267 85Z"/><path d="M283 113 317 101 351 121 358 155 339 187 319 221 300 198 294 173 274 151Z"/><path d="M349 52 373 38 400 43 419 31 459 38 491 55 533 59 558 82 536 101 509 110 501 135 474 139 456 117 430 113 408 137 390 115 372 96 352 87Z"/><path d="M400 130 421 128 438 148 441 175 426 169 415 147Z"/><path d="M452 152 472 159 480 183 466 181Z"/><path d="M488 198 519 184 547 199 557 223 531 235 502 229 480 215Z"/><path d="M552 129 560 121 564 139 558 150 551 147Z"/></g><path class="flight-path" d="M130 110 Q290 -30 485 121"/><circle cx="130" cy="110" r="4" fill="#477c99"/><circle cx="485" cy="121" r="4" fill="#477c99"/><g transform="translate(296 44) rotate(10)"><path d="M-17 0 0-5 7-19 12-19 7-4 24 0 7 4 12 19 7 19 0 5-17 0Z" fill="#2e628b"/></g></svg></div>
+ <div class="center-title"><span class="center-overline">주사위 두 개, 도시 스물세 곳.</span><h2>세계<span>여행</span></h2><p id="center-message"></p></div>
+ <div class="turn-pennant" id="turn-pennant">내 차례</div><div class="dice-area"><div id="dice1" class="die" aria-label="주사위 1"></div><div id="dice2" class="die" aria-label="주사위 2"></div></div>
+ <button id="roll" class="roll-button"><span data-icon="dice"></span><span id="roll-label">주사위 굴리기</span></button><div id="turn-hint" class="turn-hint"></div>
+ <div class="center-bottom"><span data-icon="flag"></span>출발을 지날 때마다 <b>+40만원</b></div>
+ </div></div></div><div class="board-footer"><span id="legend"></span><span id="timer-note"></span></div></section>
+ <aside class="sidebar"><section class="traveler-section"><div class="section-heading"><h2>함께하는 여행자</h2><span id="traveler-count"></span></div><div id="players"></div><div id="money-notice" class="money-notice" role="status" aria-live="polite" aria-atomic="true"></div></section>
+ <section class="destination-section"><div class="section-heading"><h2 id="detail-heading">여행 안내</h2><span id="detail-tag" class="mini-tag">READY</span></div><div id="destination"></div></section>
+ <section class="journal-section"><div class="tabs" role="tablist"><button id="log-tab" class="active" role="tab" aria-selected="true">진행 기록</button><button id="money-tab" role="tab" aria-selected="false">입출금</button><button id="assets-tab" role="tab" aria-selected="false">내 도시 <span id="owned-count">0</span></button></div><div id="journal" class="journal"></div></section>
+ </aside>
+</main>
+
+<div id="order" class="order hidden" role="dialog" aria-label="순서"></div>
+<section id="chat-panel" class="chat-panel hidden" aria-label="채팅">
+  <div class="chat-head"><b>채팅</b><button id="chat-close" class="chat-close" aria-label="채팅 닫기">×</button></div>
+  <ul id="chat-list" class="chat-list" aria-live="polite"></ul>
+  <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-input" maxlength="60" placeholder="메시지 쓰기 (60자)" aria-label="채팅 메시지"><button type="submit" class="small-button">보내기</button></form>
+</section>
+<div id="chat-peek" class="chat-peek hidden" aria-hidden="true"></div>
+<div id="toast" class="toast" role="status"></div>
+</div>
+<dialog id="modal"><div id="modal-content"></div></dialog>
+<script src="firebase-config.js?v=20261203-0500"></script>
+<script src="chat-filter.js?v=20261203-0500"></script>
+<script src="net.js?v=20261203-0500"></script>
+<script type="module" src="app.mjs?v=20261203-0500"></script>
+</body>
+</html>
