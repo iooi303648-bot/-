@@ -55,7 +55,9 @@ async function playTurn(page, code, { buy = true } = {}) {
     if (!busy) {
       if (s.phase === "buy" && buy && await page.$("[data-action=buy]")) await page.click("[data-action=buy]");
       else if (s.phase === "travel") { await page.click("#roll"); await page.waitForSelector("#fly"); await page.click("#fly"); }
-      else if (["buy", "build", "end"].includes(s.phase)) await page.click("#roll");
+      else if (s.phase === "sell") await page.click("[data-action=sell]");
+      else if (["buy", "build", "takeover"].includes(s.phase) && await page.$("[data-action=end]")) await page.click("[data-action=end]");
+      else if (s.phase === "end") await page.click("#roll");
     }
     await sleep(300);
   }
@@ -87,17 +89,23 @@ async function playTurn(page, code, { buy = true } = {}) {
   await B.page.screenshot({ path: `${OUT}/e2e-02-lobby-guest.png` });
 
   // 채팅
-  await B.page.click("#chat-toggle");
-  await B.page.fill("#chat-input", "안녕 시발");
-  await B.page.press("#chat-input", "Enter");
-  await A.page.waitForSelector("#chat-peek:not(.hidden)");
-  const peek = await A.page.textContent("#chat-peek");
-  assert.ok(!peek.includes("시발"), "비속어가 안 가려짐");
-  log("채팅 미리보기:", peek);
-  await B.page.fill("#chat-input", "안녕 시발");
-  await B.page.press("#chat-input", "Enter");
+  // 다른 사람 도시 사기 설정도 방장만
+  await A.page.click("#set-takeover .seg-button:nth-child(2)");
+  await B.page.waitForFunction(() => document.querySelector("#set-takeover [aria-pressed=true]").textContent === "안 돼요");
+  await A.page.click("#set-takeover .seg-button:nth-child(1)");
+  log("다른 사람 도시 사기 설정이 모두에게 보여요");
+
+  // 대기실 채팅 (오른쪽 칸)
+  await B.page.fill("#lobby-chat-input", "안녕 시발");
+  await B.page.press("#lobby-chat-input", "Enter");
+  await A.page.waitForFunction(() => document.querySelector("#lobby-chat-list .chat-text")?.textContent.includes("안녕"));
+  const said = await A.page.textContent("#lobby-chat-list .chat-msg:last-child");
+  assert.ok(!said.includes("시발"), "비속어가 안 가려짐");
+  log("대기실 채팅:", said);
+  await B.page.fill("#lobby-chat-input", "안녕 시발");
+  await B.page.press("#lobby-chat-input", "Enter");
   log("도배 막기:", await B.page.textContent("#toast"));
-  await B.page.click("#chat-close");
+  await A.page.screenshot({ path: `${OUT}/e2e-02b-lobby-chat.png` });
 
   // 시작 → 순서 알림 (모두 같은 순서)
   await A.page.click("#start");
@@ -122,6 +130,18 @@ async function playTurn(page, code, { buy = true } = {}) {
     assert.deepEqual(cash, room.players.map((p) => p.cash), "화면마다 돈이 달라요");
   }
   log("세 화면의 돈이 모두 같아요");
+
+  // 게임 중 채팅: '채팅' 탭
+  await sleep(1600);
+  await C.page.click("#chat-tab");
+  await C.page.fill("#game-chat-input", "다들 화이팅!");
+  await C.page.press("#game-chat-input", "Enter");
+  await A.page.waitForSelector("#chat-unread:not(.hidden)");
+  log("게임 중 채팅이 오면 탭에 숫자:", await A.page.textContent("#chat-unread"));
+  await A.page.click("#chat-tab");
+  await A.page.waitForFunction(() => document.querySelector("#game-chat-list").textContent.includes("화이팅"));
+  await A.page.screenshot({ path: `${OUT}/e2e-04b-game-chat.png` });
+  await A.page.click("#log-tab");
   await byName[room.players[room.current].name].page.screenshot({ path: `${OUT}/e2e-04-myturn.png` });
   await byName[room.players[(room.current + 1) % 3].name].page.screenshot({ path: `${OUT}/e2e-05-watching.png` });
 
@@ -139,7 +159,7 @@ async function playTurn(page, code, { buy = true } = {}) {
   s.turnStart = Date.now() - 40000;
   await putRoom(code, s);
   await byName[stuck].page.close();
-  await A.page.waitForTimeout(500);
+  await sleep(500);
   for (let k = 0; k < 40 && (await getRoom(code)).players[(await getRoom(code)).current].name === stuck; k++) await sleep(300);
   s = await getRoom(code);
   assert.notEqual(s.players[s.current].name, stuck, "시간이 지나도 차례가 안 넘어가요");

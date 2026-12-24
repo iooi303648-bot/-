@@ -1,7 +1,7 @@
 // 주사위 세계여행 — 화면과 버튼을 연결하는 코드
-import * as E from "./engine.mjs?v=20261203-0500";
-const VERSION = "20261203-0500";
-const { TILES, GROUPS, CARDS, LEVEL_NAMES, cost, rent, owned, assets } = E;
+import * as E from "./engine.mjs?v=20261224-0458";
+const VERSION = "20261224-0458";
+const { TILES, GROUPS, CARDS, BUILDINGS, rent, owned, assets } = E;
 const { cleanText } = self.ChatFilter;
 const $ = (id) => document.getElementById(id);
 
@@ -37,6 +37,9 @@ const buildingFigure = (level) => `<svg class="building-figure" viewBox="0 0 48 
   '<ellipse cx="23" cy="42" rx="18" ry="3" fill="#233f5b" opacity=".18"/><path d="m9 10 18 6v27L9 36Z" fill="#6bb6e2"/><path d="m27 16 12-8v27l-12 8Z" fill="#3475b1"/><path d="m9 10 12-8 18 6-12 8Z" fill="#aad7ed"/><path d="m13 15 4 1v5l-4-1Zm8 2 3 1v5l-3-1Zm-8 7 4 1v5l-4-1Zm8 2 3 1v5l-3-1Zm-8 7 4 1v5l-4-1Z" fill="#e9f5ff"/><path d="m30 17 5-3v5l-5 3Zm0 9 5-3v5l-5 3Z" fill="#a3d5ef"/><path d="m21 35 5 2v6l-5-2Z" fill="#245887"/>',
   '<ellipse cx="23" cy="42" rx="21" ry="3" fill="#233f5b" opacity=".2"/><path d="m5 15 24 6v22L5 36Z" fill="#ef815e"/><path d="m29 21 14-9v22l-14 9Z" fill="#bf493e"/><path d="m2 15 14-10 30 7-17 11Z" fill="#f3b061"/><path d="m5 15 24 6 14-9" fill="none" stroke="#ffe0a2" stroke-width="1.5"/><path d="m12 19 4 1v6l-4-1Zm8 2 4 1v6l-4-1Zm-8 9 4 1v5l-4-1Zm22-7 5-3v5l-5 3Z" fill="#ffe6a3"/><path d="m21 33 6 1v8l-6-2Z" fill="#973b35"/><path d="M18 3h12v11H18Z" fill="#b23a38" stroke="#f8d393" stroke-width="1.3"/><path d="M21 5v6m6-6v6m-6-3h6" fill="none" stroke="#fff1c8" stroke-width="1.7"/>'][level]}</svg>`;
 document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+const builtNames = (prop) => (prop?.b || []).map((x, k) => (x ? BUILDINGS[k].name : null)).filter(Boolean);
+const figures = (prop) => (prop?.b || []).map((x, k) => (x ? buildingFigure(k + 1) : "")).join("");
+const builtLabel = (prop) => builtNames(prop).join("·") || "땅만";
 
 const COLORS = ["#3478ed", "#ec7153", "#9a71db", "#2f9a6a"];
 const PALES = ["#e0ecf8", "#f9e9e3", "#ece7f6", "#dff2e8"];
@@ -126,8 +129,11 @@ function toast(text, ms = 2600) {
 function show(id) {
   for (const s of ["home", "lobby", "game"]) $(s).classList.toggle("hidden", s !== id);
   $("home-btn").classList.toggle("hidden", id === "home");
-  $("chat-toggle").classList.toggle("hidden", id === "home" || practice);
-  if (id === "home") { setChatOpen(false); $("order").classList.add("hidden"); if ($("modal").open) $("modal").close(); }
+  $("chat-tab").classList.toggle("hidden", practice);
+  $("lobby-chat").classList.toggle("hidden", practice);
+  $("lobby").classList.toggle("no-chat", practice);
+  if (practice && tab === "chat") tab = "log";
+  if (id === "home") { $("chat-peek").classList.add("hidden"); $("order").classList.add("hidden"); $("card-show").classList.add("hidden"); if ($("modal").open) $("modal").close(); }
   document.body.dataset.screen = id;
   activeScreen = id;
 }
@@ -282,7 +288,7 @@ function receive(s) {
 function apply() {
   const s = latest;
   if (s && inPlay(s) && (s.game || 0) !== seenGame) { seenGame = s.game || 0; seenEv = s.evN || 0; state = s; return render(); }
-  if (s && inPlay(s) && s.ev && s.ev.n > seenEv && state && inPlay(state) && (s.ev.kind === "move" || s.ev.kind === "rest")) {
+  if (s && inPlay(s) && s.ev && s.ev.n > seenEv && state && inPlay(state) && (s.ev.kind === "move" || s.ev.kind === "rest" || (s.ev.kind === "fly" && s.ev.triple))) {
     const ev = s.ev;
     seenEv = ev.n;
     return animateMove(s, ev);
@@ -323,22 +329,44 @@ async function animateMove(next, ev) {
 // 일어난 일에 맞는 소리와 작은 효과
 function effect(s, ev) {
   const mine = ev.by === myId;
+  if (ev.triple) { play("pay"); toast(`${mine ? "내가" : iga(s.players[E.indexOf(s, ev.by)]?.name ?? "친구")} 더블 세 번! 무인도로 가요.`, 3200); return; }
+  if (ev.double) { setTimeout(() => play("bonus"), 250); toast(mine ? "더블! 할 일을 마치면 한 번 더 굴려요." : `${iga(s.players[E.indexOf(s, ev.by)]?.name ?? "친구")} 더블! 한 번 더 굴려요.`); }
   if (ev.kind === "move" || ev.kind === "fly") {
     if (ev.kind === "fly") play("fly");
     const last = s.moneyEvents?.[0];
     const t = TILES[s.players[E.indexOf(s, ev.by)]?.pos];
-    if (s.card) play("card");
+    if (s.card) { play("card"); showCard(s, ev); }
     else if (t?.type === "city" && s.properties[s.players[s.current]?.pos] && last && last.from !== null && last.to !== null) play("pay");
     else if (last && last.to === E.indexOf(s, ev.by) && last.from === null && t?.type === "fund") play("bonus");
   } else if (ev.kind === "buy") {
     play("buy");
-    if (mine) { celebrate(); toast(`${TILES[ev.tile].name}, 이제 내 도시예요!`); }
-    else toast(`${iga(s.players[E.indexOf(s, ev.by)].name)} ${eul(TILES[ev.tile].name)} 샀어요.`);
+    const extra = ev.built?.length ? ` (${ev.built.join("·")})` : "";
+    if (mine) { celebrate(); toast(`${TILES[ev.tile].name}, 이제 내 도시예요!${extra}`); }
+    else toast(`${iga(s.players[E.indexOf(s, ev.by)].name)} ${eul(TILES[ev.tile].name)} 샀어요.${extra}`);
   } else if (ev.kind === "build") {
     play("build");
-    if (mine) { celebrate(); toast(`${eul(LEVEL_NAMES[ev.level])} 지었어요! 통행료가 올랐어요.`); }
+    if (mine) { celebrate(); toast(`${eul(ev.built.join("·"))} 지었어요! 통행료가 올랐어요.`); }
     setTimeout(() => document.querySelector(`#tile-${ev.tile} .buildings`)?.classList.add("new-building"), 30);
+  } else if (ev.kind === "takeover") {
+    play("buy");
+    const from = E.findPlayer(s, ev.from)?.name ?? "친구";
+    const by = s.players[E.indexOf(s, ev.by)]?.name ?? "친구";
+    if (mine) { celebrate(); toast(`${from}의 ${eul(TILES[ev.tile].name)} 사들였어요!`); }
+    else if (ev.from === myId) toast(`${iga(by)} 내 도시 ${eul(TILES[ev.tile].name)} 사 갔어요. 돈은 나에게 들어왔어요.`, 3600);
+    else toast(`${iga(by)} ${from}의 ${eul(TILES[ev.tile].name)} 사들였어요.`);
   }
+  if (ev.kind === "fly" && s.card) { play("card"); showCard(s, ev); }
+}
+
+// 행운 카드를 모두의 화면 가운데에 잠깐 보여 줘요
+function showCard(s, ev) {
+  const who = s.players[E.indexOf(s, ev.by)]?.name ?? "친구";
+  const box = $("card-show");
+  box.innerHTML = `<div class="lucky-card"><span class="lucky-kicker">${icon("key")}행운 카드 · ${esc(ev.by === myId ? "나" : who)}</span><b>${esc(s.card.title)}</b><p>${esc(s.card.text)}</p></div>`;
+  box.classList.remove("hidden");
+  clearTimeout(showCard.t);
+  showCard.t = setTimeout(() => box.classList.add("hidden"), 3200);
+  box.onclick = () => box.classList.add("hidden");
 }
 
 function celebrate() {
@@ -441,6 +469,7 @@ function renderLobby() {
   const st = state.settings;
   renderSeg($("set-rounds"), E.ROUND_OPTIONS.map((r) => [r, `${r}라운드`]), st.rounds, isHost, (v) => ({ rounds: v }));
   renderSeg($("set-time"), [[30, "30초"], [60, "60초"], [0, "없음"]], st.turnSec, isHost, (v) => ({ turnSec: v }));
+  renderSeg($("set-takeover"), [[true, "돼요"], [false, "안 돼요"]], st.takeover !== false, isHost, (v) => ({ takeover: v }));
   $("settings-who").textContent = isHost ? "" : "(방장이 정해요)";
   const enough = state.players.length >= E.MIN_PLAYERS;
   $("start").classList.toggle("hidden", !isHost);
@@ -491,13 +520,14 @@ function renderBoard() {
     const occupants = state.players.map((p, n) => ({ p, n })).filter(({ p, n }) => E.inGame(p) && (anim && n === anim.who ? anim.pos : p.pos) === i);
     el.classList.toggle("selected", selected === i);
     el.classList.toggle("has-token", occupants.length > 0);
-    el.classList.toggle("built", !!property?.level);
+    const nb = E.builtCount(property);
+    el.classList.toggle("built", nb > 0);
     el.classList.toggle("owned", !!property);
     el.classList.toggle("mine", mine);
     el.style.setProperty("--owner", property ? COLORS[property.owner] : "transparent");
     const price = t.type === "city" ? `${t.price}만` : t.type === "start" ? "+40만원" : t.type === "tax" ? "20만원" : t.type === "chance" ? "카드 뽑기" : t.type === "island" ? "한 차례 휴식" : t.type === "fund" ? `${state.fund}만원` : "도시 고르기";
-    el.innerHTML = `<span class="tile-face"><span class="tile-icon">${t.type === "city" ? flag(t) : icon(t.icon)}</span><span class="tile-name">${t.name}</span><span class="tile-price">${price}</span>${property ? `<span class="owner-strip">${esc(ownerLabel(property.owner))}</span>${property.level ? `<span class="buildings level-${property.level}">${buildingFigure(property.level)}</span>` : ""}` : ""}</span><span class="token-wrap">${occupants.map(({ p, n }) => `<span class="token ${state.current === n ? "current" : ""}" style="--token:${COLORS[n]}">${esc([...p.name][0] || "?")}</span>`).join("")}</span>`;
-    el.setAttribute("aria-label", `${t.name}${t.type === "city" ? `, 값 ${t.price}만원` : ""}${property ? `, ${ownerLabel(property.owner)}, ${LEVEL_NAMES[property.level]}, 통행료 ${rent(state, i)}만원` : ""}${occupants.length ? `, ${occupants.map((x) => x.p.name).join(", ")} 있음` : ""}`);
+    el.innerHTML = `<span class="tile-face"><span class="tile-icon">${t.type === "city" ? flag(t) : icon(t.icon)}</span><span class="tile-name">${t.name}</span><span class="tile-price">${price}</span>${property ? `<span class="owner-strip">${esc(ownerLabel(property.owner))}</span>${nb ? `<span class="buildings level-${Math.min(3, nb)} ${nb > 1 ? "multi" : ""}">${figures(property)}</span>` : ""}` : ""}</span><span class="token-wrap">${occupants.map(({ p, n }) => `<span class="token ${state.current === n ? "current" : ""}" style="--token:${COLORS[n]}">${esc([...p.name][0] || "?")}</span>`).join("")}</span>`;
+    el.setAttribute("aria-label", `${t.name}${t.type === "city" ? `, 값 ${t.price}만원` : ""}${property ? `, ${ownerLabel(property.owner)}, ${builtLabel(property)}, 통행료 ${rent(state, i)}만원` : ""}${occupants.length ? `, ${occupants.map((x) => x.p.name).join(", ")} 있음` : ""}`);
   });
 }
 
@@ -512,7 +542,8 @@ function renderPlayers() {
   $("traveler-count").textContent = practice ? "나 + 로봇" : `${state.players.filter((p) => !p.left).length}명`;
   $("players").innerHTML = state.players.map((p, i) => {
     const active = state.current === i && state.phase !== "over";
-    const status = p.left ? "나갔어요" : p.bankrupt ? "여행 끝 (파산)" : `도시 ${owned(state, i).length}개 · ${p.skip ? "쉬어 가요" : TILES[p.pos].name}`;
+    const keeps = [p.escape ? "탈출권" : "", p.coupon ? "할인권" : ""].filter(Boolean).join("·");
+    const status = p.left ? "나갔어요" : p.bankrupt ? "여행 끝 (파산)" : `도시 ${owned(state, i).length}개 · ${p.skip ? "쉬어 가요" : `${p.laps || 0}바퀴`}${keeps ? ` · ${keeps}` : ""}`;
     const kick = isHost && !practice && p.id !== myId && !p.left && state.phase !== "over" ? `<button class="kick" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} 내보내기" title="내보내기">×</button>` : "";
     return `<div data-player="${i}" class="player-card ${active ? "active" : ""} ${p.bankrupt || p.left ? "bankrupt" : ""}" style="--color:${COLORS[i]};--pale:${PALES[i]}">${kick}<div class="avatar" title="${p.bot ? "로봇" : ""}">${avatarIcon(p, i)}</div><div class="player-info"><div class="player-name"><span class="pn">${esc(p.name)}</span></div><small>${p.id === myId ? '<span class="you-badge">나</span>' : ""}${status}</small></div><div class="money">${p.cash.toLocaleString()}<small>만원</small></div></div>`;
   }).join("");
@@ -542,7 +573,7 @@ function renderCenter() {
   $("round-max").textContent = ` / ${state.maxRounds}`;
   $("center-message").textContent = over ? `${state.players[state.winner]?.name ?? "모두"}의 멋진 여행이 완성됐어요.`
     : anim ? "새로운 도시로 가는 중이에요."
-    : mine && state.phase === "ready" ? "내 차례예요. 주사위를 굴려요." : state.event || `${cur.name}의 차례예요.`;
+    : mine && state.phase === "ready" ? (state.doubles ? "더블! 한 번 더 주사위를 굴려요." : "내 차례예요. 주사위를 굴려요.") : state.event || `${cur.name}의 차례예요.`;
   if (over) {
     document.querySelector(".center-title h2").innerHTML = state.players[state.winner]?.id === myId ? "내가 바로 <em>땅부자.</em>" : "즐거웠던 <em>세계일주.</em>";
     $("roll-label").textContent = "여행 결과 보기";
@@ -551,52 +582,109 @@ function renderCenter() {
   } else {
     document.querySelector(".center-title h2").innerHTML = "세계<span>여행</span>";
     const me = state.players[myIndex()];
-    $("roll-label").textContent = anim ? "여행하는 중…" : !mine ? `${cur.name}의 차례` : state.phase === "ready" ? (me.skip ? "쉬어 가기" : "주사위 굴리기") : state.phase === "travel" ? "갈 도시 고르기" : state.phase === "end" ? "차례 마치기" : "도착한 도시 보기";
+    $("roll-label").textContent = anim ? "여행하는 중…" : !mine ? `${cur.name}의 차례` : state.phase === "ready" ? (me.skip ? (me.pos === E.ISLAND ? "굴리기 (더블이면 탈출)" : "쉬어 가기") : state.doubles ? "한 번 더 굴리기" : "주사위 굴리기") : state.phase === "travel" ? "갈 곳 고르기" : state.phase === "sell" ? "팔 도시 고르기" : state.phase === "end" ? (state.again ? "한 번 더 굴리러 가기" : "차례 마치기") : "도착한 도시 보기";
     $("roll").disabled = !mine;
-    $("turn-hint").textContent = !E.inGame(me) ? "친구들의 여행을 구경해요" : anim ? "어떤 도시가 기다리고 있을까요?" : !mine ? "친구가 여행하는 중이에요" : state.phase === "ready" ? "" : state.phase === "end" ? "다 했으면 차례를 마쳐요" : "오른쪽 여행 안내에서 골라요";
+    $("turn-hint").textContent = !E.inGame(me) ? "친구들의 여행을 구경해요" : anim ? "어떤 도시가 기다리고 있을까요?" : !mine ? "친구가 여행하는 중이에요" : state.phase === "ready" ? (state.doubles ? "더블이 나와서 한 번 더!" : "") : state.phase === "end" ? (state.again ? "더블! 한 번 더 굴릴 수 있어요" : "다 했으면 차례를 마쳐요") : "오른쪽 여행 안내에서 골라요";
   }
 }
 
 function renderDetail() {
   const me = myIndex();
-  const currentTile = state.players[state.current].pos;
+  const cur = state.players[state.current];
+  const currentTile = cur.pos;
+  // 돈이 모자랄 때: 팔 도시 고르기 (다른 칸을 눌러도 이 화면이 먼저)
+  if (state.phase === "sell" && state.debt && !anim) return renderSell(me);
   const i = selected ?? (state.phase !== "ready" && !anim ? currentTile : null), t = TILES[i];
   const human = myTurn() && state.phase !== "over";
   $("detail-heading").textContent = i === null ? "여행 안내" : t.type === "city" ? "도시 안내" : "칸 안내";
   $("detail-tag").textContent = i === null ? "READY" : t?.en ?? "";
   let html = "";
   if (i === null) {
-    html = `<div class="intro-ticket"><div class="ticket-icon">${icon("plane")}</div><h3>이번에는 어디로 갈까요?</h3><p>도착한 도시를 사고, 건물을 지어요.<br>${state.maxRounds}라운드 뒤, 돈과 도시 값을 더해 가장 많은 사람이 이겨요.</p><div class="tip">${icon("info")}판의 도시를 누르면 정보를 볼 수 있어요.</div></div>`;
+    html = `<div class="intro-ticket"><div class="ticket-icon">${icon("plane")}</div><h3>이번에는 어디로 갈까요?</h3><p>도착한 도시를 사고, 출발을 한 바퀴 돈 뒤에는 건물도 지어요.<br>${state.maxRounds}라운드 뒤, 돈과 도시 값을 더해 가장 많은 사람이 이겨요.</p><div class="tip">${icon("info")}판의 도시를 누르면 정보를 볼 수 있어요.</div></div>`;
   } else if (t.type === "city") {
     const property = state.properties[i], isLanding = i === currentTile;
-    const canBuy = human && isLanding && state.phase === "buy";
-    const canBuild = human && property?.owner === me && E.canBuild(state, i);
-    html = `<div class="place-banner" style="--city:${GROUPS[t.group]}"><div class="ticket-icon">${flag(t)}</div><div><small>${t.country}</small><h3>${t.name}</h3></div>${property?.level ? buildingFigure(property.level) : ""}</div><div class="stats"><div><div class="stat-label">${property ? "주인" : "도시 값"}</div><div class="stat-value">${property ? esc(property.owner === me ? "나" : nameAt(property.owner)) : `${t.price}<small>만원</small>`}</div></div><div><div class="stat-label">통행료${property ? " · " + LEVEL_NAMES[property.level] : ""}</div><div class="stat-value">${property ? rent(state, i) : E.baseRent(t)}<small>만원</small></div></div></div>`;
-    if (canBuy) {
-      html += `<button class="action-button" data-action="buy">${t.price}만원에 도시 사기</button><button class="secondary-button" data-action="end">사지 않고 차례 마치기</button>`;
-    } else if (canBuild) {
-      html += `<button class="action-button" data-action="build" data-index="${i}">${LEVEL_NAMES[property.level + 1]} 짓기 · ${cost(t)}만원</button><p class="panel-note">지으면 통행료가 ${E.rentAfterBuild(state, i)}만원이 돼요. 호텔까지 지을 수 있어요.</p>`;
-      if (isLanding && state.phase !== "ready") html += '<button class="secondary-button" data-action="end">차례 마치기</button>';
+    const acting = human && isLanding && ["buy", "build", "takeover"].includes(state.phase);
+    html = `<div class="place-banner" style="--city:${GROUPS[t.group]}"><div class="ticket-icon">${flag(t)}</div><div><small>${t.country}</small><h3>${t.name}</h3></div><span class="banner-figures">${figures(property)}</span></div>`;
+    if (!acting) html += `<div class="stats"><div><div class="stat-label">${property ? "주인" : "땅값"}</div><div class="stat-value">${property ? esc(property.owner === me ? "나" : nameAt(property.owner)) : `${t.price}<small>만원</small>`}</div></div><div><div class="stat-label">통행료${property ? " · " + builtLabel(property) : ""}</div><div class="stat-value">${property ? rent(state, i) : E.baseRent(t)}<small>만원</small></div></div></div>`;
+    if (acting && state.phase === "buy") html += pickerHTML("buy", i, property, me);
+    else if (acting && state.phase === "build") html += pickerHTML("build", i, property, me);
+    else if (acting && state.phase === "takeover") {
+      const price = E.takeoverPrice(state, i);
+      html += `<div class="takeover-box"><b>${esc(nameAt(property.owner))}의 도시를 사들일 수 있어요!</b><p>통행료를 냈어요. 주인에게 <b>${price}만원</b>(도시 값 ${E.value(state, i)}만원의 1.5배)을 주면 건물까지 모두 내 것이 돼요. 지금 통행료 ${rent(state, i)}만원.</p></div><button class="action-button" data-action="takeover">${price}만원에 사들이기</button><button class="secondary-button" data-action="end">사지 않고 차례 마치기</button>`;
     } else {
-      html += `<p class="panel-note">${property ? (property.owner === me ? (property.level === 3 ? "호텔까지 다 지은 내 도시예요." : `짓는 값은 ${cost(t)}만원이에요.`) : `${esc(nameAt(property.owner))}의 도시예요. 도착하면 통행료를 내요.`) : human && isLanding && state.phase === "end" ? "살 돈이 모자라요." : "이 도시에 도착하면 살 수 있어요."}</p>`;
+      const note = property
+        ? property.owner === me
+          ? E.builtCount(property) === 3 ? "별장·빌딩·호텔을 다 지은 내 도시예요." : E.canBuildYet(state, me) ? "이 도시에 도착하면 건물을 골라 지을 수 있어요." : "출발을 한 바퀴 돌면 도착했을 때 건물을 지을 수 있어요."
+          : `${esc(nameAt(property.owner))}의 도시예요. 도착하면 통행료를 내요.${state.settings.takeover !== false && E.builtCount(property) < 3 ? ` 통행료를 낸 뒤 ${E.takeoverPrice(state, i)}만원에 사들일 수 있어요.` : ""}`
+        : human && isLanding && state.phase === "end" ? "살 돈이 모자라요." : "이 도시에 도착하면 살 수 있어요.";
+      html += `<p class="panel-note">${note}</p>`;
     }
   } else {
     const texts = {
-      start: ["즐거운 여행의 시작", "출발을 지나거나 도착하면 월급 40만원을 받아요."],
-      island: ["잠시 쉬어 가요", "다음 내 차례를 한 번 쉬고 다시 여행해요."],
+      start: ["즐거운 여행의 시작", "출발을 지나거나 도착하면 월급 40만원을 받아요. 한 바퀴를 돌아야 건물을 지을 수 있어요."],
+      island: ["잠시 쉬어 가요", "다음 내 차례를 한 번 쉬어요. 무인도 탈출권이 있으면 쉬지 않아요."],
       tax: ["여행자 세금", "20만원을 내요. 낸 돈은 모두의 기금에 모여요."],
       fund: ["모두의 기금", `지금까지 모인 ${state.fund}만원을 도착한 사람이 받아요.`],
-      travel: ["어디로 가 볼까요?", "가고 싶은 도시로 바로 날아가요. 도착한 도시에서 사거나 통행료를 내요."],
-      chance: ["행운 카드", "도착하면 카드를 한 장 뽑아요. 좋은 일도, 아쉬운 일도 있어요."],
+      travel: ["어디로 가 볼까요?", "가고 싶은 칸으로 바로 날아가요. 출발을 넘어가면 월급도 받아요. 내 도시로 가면 건물을 지을 수 있어요."],
+      chance: ["행운 카드", `도착하면 카드를 한 장 뽑아요. 카드는 ${CARDS.length}가지예요.`],
     };
     html = `<div class="intro-ticket"><div class="ticket-icon">${icon(t.icon)}</div><h3>${texts[t.type][0]}</h3><p>${texts[t.type][1]}</p></div>`;
     if (i === currentTile && state.card && !anim) html += `<div class="chance-card"><b>${state.card.title}</b>${state.card.text}</div>`;
-    if (human && i === currentTile && state.phase === "travel") html += '<button class="action-button" data-action="travel" style="margin-top:15px">갈 도시 고르기</button>';
+    if (human && i === currentTile && state.phase === "travel") html += '<button class="action-button" data-action="travel" style="margin-top:15px">갈 곳 고르기</button>';
   }
   if (human && state.phase === "end" && !html.includes('data-action="end"')) html += '<button class="action-button" data-action="end" style="margin-top:12px">차례 마치기</button>';
-  if (human && ["buy", "build", "travel"].includes(state.phase) && i !== currentTile) html += '<button class="secondary-button" data-action="landing">도착한 곳으로 돌아가기</button>';
+  if (human && ["buy", "build", "travel", "takeover"].includes(state.phase) && i !== currentTile) html += '<button class="secondary-button" data-action="landing">도착한 곳으로 돌아가기</button>';
   $("destination").innerHTML = html;
-  $("destination").querySelectorAll("[data-action]").forEach((b) => b.addEventListener("click", () => action(b.dataset.action, b.dataset.index)));
+  bindDetail(i, me);
+}
+
+// 땅 사기·건물 짓기에서 건물 고르기
+function pickerHTML(kind, i, property, me) {
+  const t = TILES[i], lapsOk = E.canBuildYet(state, me);
+  const rows = BUILDINGS.map((b, k) => {
+    const has = !!property?.b?.[k];
+    const off = has || !lapsOk;
+    return `<label class="pick ${has ? "has" : ""} ${off ? "off" : ""}"><input type="checkbox" data-pick="${k}" ${has ? "checked" : ""} ${off ? "disabled" : ""}>${buildingFigure(k + 1)}<span class="pick-name">${b.name}</span><span class="pick-cost">${has ? "있어요" : `${E.buildCost(t, k)}만원`}</span></label>`;
+  }).join("");
+  const lapNote = lapsOk ? "" : '<p class="panel-note lap-note">출발을 한 바퀴 돌아야 건물을 지을 수 있어요. 지금은 땅만 살 수 있어요.</p>';
+  const head = kind === "buy" ? `<p class="pick-head">땅값 <b>${t.price}만원</b>${lapsOk ? " · 건물도 함께 고를 수 있어요" : ""}</p>` : '<p class="pick-head">내 도시에 도착했어요! 지을 건물을 골라요</p>';
+  return `${head}<div class="picks">${rows}</div>${lapNote}<p class="pick-total" id="pick-total"></p><button class="action-button" data-action="${kind}" id="pick-go"></button><button class="secondary-button" data-action="end">${kind === "buy" ? "사지 않고" : "짓지 않고"} 차례 마치기</button>`;
+}
+
+function bindDetail(i, me) {
+  const box = $("destination");
+  box.querySelectorAll("[data-action]").forEach((b) => b.addEventListener("click", () => action(b.dataset.action, b.dataset.index)));
+  const go = $("pick-go");
+  if (!go) return;
+  const t = TILES[i], property = state.properties[i], kind = go.dataset.action;
+  const update = () => {
+    const picks = [...box.querySelectorAll("[data-pick]")].map((c) => c.checked && !c.disabled);
+    const has = property?.b || [0, 0, 0];
+    const total = (kind === "buy" ? t.price : 0) + picks.reduce((a, x, k) => a + (x ? E.buildCost(t, k) : 0), 0);
+    const after = has.map((x, k) => (x || picks[k] ? 1 : 0));
+    const cash = state.players[me].cash;
+    const enough = cash >= total;
+    $("pick-total").innerHTML = `합계 <b>${total}만원</b> · 가진 돈 ${cash}만원 · 통행료 ${E.rentWith(state, i, after, me)}만원${enough ? "" : ' <span class="cash-out">돈이 모자라요</span>'}`;
+    const names = picks.map((x, k) => (x ? BUILDINGS[k].name : null)).filter(Boolean);
+    go.textContent = kind === "buy" ? `${total}만원에 사기${names.length ? ` (땅+${names.join("·")})` : ""}` : names.length ? `${total}만원에 ${names.join("·")} 짓기` : "지을 건물을 골라요";
+    go.disabled = !enough || (kind === "build" && !names.length);
+    play("tap");
+  };
+  box.querySelectorAll("[data-pick]").forEach((c) => c.addEventListener("change", update));
+  update();
+}
+
+function renderSell(me) {
+  const d = state.debt, cur = state.players[state.current], mine = cur.id === myId && !anim;
+  $("detail-heading").textContent = "돈이 모자라요";
+  $("detail-tag").textContent = "SELL";
+  const need = Math.max(0, d.amount - cur.cash);
+  let html = `<div class="sell-box"><b>${esc(d.reason)} ${d.amount}만원</b><p>${mine ? `<b>${need}만원</b>이 더 필요해요. 팔 도시를 눌러요. 산 값 그대로 돌려받아요.` : `${esc(iga(cur.name))} 은행에 팔 도시를 고르는 중이에요.`}</p></div>`;
+  if (mine) {
+    html += `<div class="sell-list">${owned(state, state.current).map((i) => `<button class="holding sell-item" data-action="sell" data-index="${i}" style="--city:${GROUPS[TILES[i].group]}"><span><i></i>${flag(TILES[i])}${TILES[i].name}<span class="mini-figs">${figures(state.properties[i])}</span></span><small class="cash-in">+${E.sellPrice(state, i)}만원</small></button>`).join("")}</div>`;
+  }
+  $("destination").innerHTML = html;
+  bindDetail(null, me);
 }
 
 function moneyReceipt(s, e) {
@@ -626,14 +714,17 @@ function renderMoney() {
 function renderJournal() {
   const me = myIndex();
   $("owned-count").textContent = owned(state, me).length;
-  ["log", "money", "assets"].forEach((t) => { $(`${t}-tab`).classList.toggle("active", tab === t); $(`${t}-tab`).setAttribute("aria-selected", String(tab === t)); });
+  ["log", "money", "assets", "chat"].forEach((t) => { $(`${t}-tab`).classList.toggle("active", tab === t); $(`${t}-tab`).setAttribute("aria-selected", String(tab === t)); });
+  $("journal").classList.toggle("hidden", tab === "chat");
+  $("game-chat").classList.toggle("hidden", tab !== "chat");
+  if (tab === "chat") { chatUnread = 0; updateUnread(); $("chat-peek").classList.add("hidden"); const l = $("game-chat-list"); l.scrollTop = l.scrollHeight; return; }
   if (tab === "money") {
     $("journal").innerHTML = (state.moneyEvents || []).length ? state.moneyEvents.slice(0, 30).map((e) => `<div class="money-history-row">${moneyReceipt(state, e)}</div>`).join("") : '<div class="empty-state">아직 들어오고 나간 돈이 없어요.</div>';
   } else if (tab === "log") {
     $("journal").innerHTML = state.logs.slice(0, 18).map((l) => `<div class="log-row">${icon({ buy: "flag", rent: "coin", bonus: "heart", chance: "key", build: "building", danger: "info", sale: "coin" }[l.kind] || "globe")}<span>${esc(l.text)}</span></div>`).join("");
   } else {
     const mine = owned(state, me);
-    $("journal").innerHTML = mine.length ? mine.map((i) => `<button class="holding" style="--city:${GROUPS[TILES[i].group]}" data-index="${i}"><span><i></i>${flag(TILES[i])}${TILES[i].name}${state.properties[i].level ? buildingFigure(state.properties[i].level) : ""}</span><small>${LEVEL_NAMES[state.properties[i].level]} · 통행료 ${rent(state, i)}만</small></button>`).join("") : '<div class="empty-state">아직 산 도시가 없어요.<br>첫 번째 도시의 주인이 되어 봐요.</div>';
+    $("journal").innerHTML = mine.length ? mine.map((i) => `<button class="holding" style="--city:${GROUPS[TILES[i].group]}" data-index="${i}"><span><i></i>${flag(TILES[i])}${TILES[i].name}<span class="mini-figs">${figures(state.properties[i])}</span></span><small>${builtLabel(state.properties[i])} · 통행료 ${rent(state, i)}만</small></button>`).join("") : '<div class="empty-state">아직 산 도시가 없어요.<br>첫 번째 도시의 주인이 되어 봐요.</div>';
     $("journal").querySelectorAll("[data-index]").forEach((el) => (el.onclick = () => { selected = Number(el.dataset.index); renderDetail(); renderBoard(); }));
   }
 }
@@ -657,8 +748,11 @@ function action(type, index) {
   if (type === "landing") { selected = state.players[state.current].pos; return renderDetail(); }
   if (type === "travel") return openTravel();
   selected = null;
-  if (type === "buy") act((s) => E.buy(s, myId));
-  if (type === "build") act((s) => E.build(s, myId, Number(index)));
+  const picks = [...document.querySelectorAll("#destination [data-pick]")].map((c) => c.checked && !c.disabled);
+  if (type === "buy") act((s) => E.buy(s, myId, picks));
+  if (type === "build") act((s) => E.build(s, myId, picks));
+  if (type === "takeover") act((s) => E.takeover(s, myId));
+  if (type === "sell") { play("pay"); act((s) => E.sellCity(s, myId, Number(index))); }
   if (type === "end") act((s) => E.endTurn(s, myId, now()));
 }
 
@@ -683,7 +777,15 @@ function openModal(html) {
 
 function openTravel() {
   if (!myTurn() || state.phase !== "travel") return;
-  openModal(`<button class="dialog-close" data-close aria-label="닫기">×</button><div class="dialog-kicker">세계여행</div><h2>어느 도시로 갈까요?</h2><p>고른 도시로 바로 날아가요. 출발 월급은 받지 않고, 도착한 도시에서 사거나 통행료를 내요.</p><label for="travel-choice" class="panel-note">갈 도시</label><select id="travel-choice" class="travel-select">${TILES.map((t, i) => (t.type === "city" ? `<option value="${i}">${t.name} · ${state.properties[i] ? `${esc(nameAt(state.properties[i].owner))}의 도시` : `${t.price}만원`}</option>` : "")).join("")}</select><button class="action-button" id="fly">이 도시로 가기</button>`);
+  const here = state.players[state.current].pos, me = myIndex();
+  const label = (t, i) => {
+    const pay = i < here ? " · 출발 지나서 +40만원" : "";
+    if (t.type !== "city") return `${t.name}${pay}`;
+    const prop = state.properties[i];
+    const who = !prop ? `땅값 ${t.price}만원` : prop.owner === me ? `내 도시${E.canBuildYet(state, me) || pay ? " · 건물 짓기" : ""}` : `${nameAt(prop.owner)}의 도시 · 통행료 ${rent(state, i)}만원`;
+    return `${t.name} · ${who}${pay}`;
+  };
+  openModal(`<button class="dialog-close" data-close aria-label="닫기">×</button><div class="dialog-kicker">세계여행</div><h2>어디로 갈까요?</h2><p>고른 칸으로 바로 날아가요. 출발을 넘어가면 월급 40만원을 받아요. 내 도시로 가면 건물을 지을 수 있어요.</p><label for="travel-choice" class="panel-note">갈 곳</label><select id="travel-choice" class="travel-select">${[...TILES.keys()].filter((i) => i !== E.TRAVEL).map((i) => `<option value="${i}">${esc(label(TILES[i], i))}</option>`).join("")}</select><button class="action-button" id="fly">여기로 가기</button>`);
   $("fly").onclick = () => {
     const i = Number($("travel-choice").value);
     $("modal").close();
@@ -702,7 +804,7 @@ function results() {
   $("result-home").onclick = () => { $("modal").close(); goHome(); };
 }
 
-$("rules").onclick = () => openModal(`<button class="dialog-close" data-close aria-label="닫기">×</button><div class="dialog-kicker">게임 방법</div><h2>주사위 세계여행</h2><div class="building-legend">${[1, 2, 3].map((l) => `<div>${buildingFigure(l)}<span>${["", "별장", "빌딩", "호텔"][l]}</span></div>`).join("")}</div><ol><li><b>도시를 사요.</b> 주사위 2개를 굴려 나온 수만큼 가요. 주인 없는 도시에 도착하면 살 수 있어요.</li><li><b>건물을 지어요.</b> 내 차례에 내 도시를 눌러 별장 → 빌딩 → 호텔을 지어요. 같은 색 도시를 다 모으면 통행료가 2배!</li><li><b>통행료를 내요.</b> 친구 도시에 도착하면 그 친구에게 통행료를 내요. 돈이 모자라면 싼 도시부터 저절로 팔아요.</li><li><b>특별한 칸.</b> 출발을 지나면 +40만원. 행운 카드는 한 장 뽑기, 무인도는 한 번 쉬기, 세계여행은 가고 싶은 도시로 날아가기.</li><li><b>누가 이길까요?</b> 정한 라운드가 끝나면 돈 + 도시 값 + 건물 값이 가장 많은 사람이 이겨요. 혼자 남아도 이겨요.</li></ol><button class="action-button" data-close>알겠어요</button>`);
+$("rules").onclick = () => openModal(`<button class="dialog-close" data-close aria-label="닫기">×</button><div class="dialog-kicker">게임 방법</div><h2>주사위 세계여행</h2><div class="building-legend">${[1, 2, 3].map((l) => `<div>${buildingFigure(l)}<span>${BUILDINGS[l - 1].name}</span></div>`).join("")}</div><ol class="rules-list"><li><b>도시를 사요.</b> 주사위 2개를 굴려 나온 수만큼 가요. 주인 없는 도시에 도착하면 땅을 살 수 있어요.</li><li><b>더블!</b> 두 주사위가 같으면 한 번 더 굴려요. 세 번 연속 더블이면 무인도로 가요. 무인도에서 더블이 나오면 바로 나와요.</li><li><b>건물은 한 바퀴 돈 뒤에.</b> 출발을 한 바퀴 돌면, 도착한 내 도시에 별장·빌딩·호텔을 골라 지어요. 땅을 살 때 함께 지어도 돼요. 같은 색 도시를 다 모으면 통행료 2배!</li><li><b>다른 사람 도시 사기.</b> 친구 도시에 통행료를 낸 뒤, 도시 값의 1.5배를 주면 사들일 수 있어요. 세 건물이 다 있는 도시는 못 사요. (방장이 끌 수 있어요)</li><li><b>돈이 모자라면</b> 팔 도시를 내가 골라요. 산 값 그대로 돌려받아요. 다 팔아도 모자라면 파산.</li><li><b>특별한 칸.</b> 출발 +40만원, 행운 카드 ${CARDS.length}가지, 무인도 한 번 쉬기, 세계여행은 가고 싶은 칸으로 (출발을 넘으면 월급).</li><li><b>누가 이길까요?</b> 정한 라운드가 끝나면 돈 + 도시 값 + 건물 값이 가장 많은 사람이 이겨요.</li></ol><button class="action-button" data-close>알겠어요</button>`);
 
 // ---------- 연습 모드 로봇 ----------
 let botKey = "";
@@ -721,8 +823,9 @@ function driveBots() {
       if (!same(s)) return undefined;
       if (s.phase === "ready") return E.roll(s, id, [rnd(), rnd()], card());
       if (s.phase === "travel") return E.travel(s, id, E.botTravelChoice(s), card());
-      if (s.phase === "buy" && E.botWantsBuy(s)) return E.buy(s, id);
-      if (s.phase === "build" && E.botWantsBuild(s)) return E.build(s, id, s.players[s.current].pos);
+      if (s.phase === "takeover" && E.botWantsTakeover(s)) return E.takeover(s, id);
+      if (s.phase === "buy" && E.botWantsBuy(s)) return E.buy(s, id, E.botPicks(s, s.players[s.current].cash - TILES[s.players[s.current].pos].price));
+      if (s.phase === "build") { const picks = E.botPicks(s, s.players[s.current].cash); if (picks.some(Boolean)) return E.build(s, id, picks); }
       return E.endTurn(s, id, Date.now());
     }).catch((e) => console.error(e));
   }, delay);
@@ -747,30 +850,19 @@ function tick() {
   }
 }
 
-// ---------- 채팅 ----------
+// ---------- 채팅 (대기실 오른쪽 칸 + 게임 중 '채팅' 탭) ----------
 let chatSeen = -1, chatUnread = 0, chatLastSent = 0, peekTimer = null;
-function resetChat() { chatSeen = -1; chatUnread = 0; $("chat-list").innerHTML = ""; setChatOpen(false); updateUnread(); }
-function setChatOpen(open) {
-  $("chat-panel").classList.toggle("hidden", !open);
-  $("chat-toggle").setAttribute("aria-expanded", String(open));
-  if (open) {
-    chatUnread = 0; updateUnread();
-    $("chat-peek").classList.add("hidden");
-    $("chat-list").scrollTop = $("chat-list").scrollHeight;
-    setTimeout(() => $("chat-input").focus(), 30);
-  }
-}
+function resetChat() { chatSeen = -1; chatUnread = 0; $("lobby-chat-list").innerHTML = ""; $("game-chat-list").innerHTML = ""; updateUnread(); }
+const chatVisible = () => activeScreen === "lobby" || (activeScreen === "game" && tab === "chat");
 function updateUnread() { const b = $("chat-unread"); b.textContent = chatUnread > 9 ? "9+" : String(chatUnread); b.classList.toggle("hidden", chatUnread === 0); }
 function renderChat() {
   const chat = Array.isArray(state?.chat) ? state.chat : [];
-  const list = $("chat-list");
-  const open = !$("chat-panel").classList.contains("hidden");
   const news = chatSeen < 0 ? [] : chat.filter((m) => m.t > chatSeen && m.id !== myId);
-  list.innerHTML = chat.length ? chat.map((m) => `<li class="chat-msg ${m.id === myId ? "mine" : ""}">${m.id !== myId ? `<span class="chat-name">${esc(m.name)}</span>` : ""}<span class="chat-text">${esc(cleanText(m.text))}</span></li>`).join("") : '<li class="chat-empty">아직 메시지가 없어요. 인사해 볼까요?</li>';
-  list.scrollTop = list.scrollHeight;
+  const html = chat.length ? chat.map((m) => `<li class="chat-msg ${m.id === myId ? "mine" : ""}">${m.id !== myId ? `<span class="chat-name">${esc(m.name)}</span>` : ""}<span class="chat-text">${esc(cleanText(m.text))}</span></li>`).join("") : '<li class="chat-empty">아직 메시지가 없어요. 인사해 볼까요?</li>';
+  for (const id of ["lobby-chat-list", "game-chat-list"]) { const list = $(id); if (list.innerHTML !== html) list.innerHTML = html; list.scrollTop = list.scrollHeight; }
   if (news.length) {
     play("chat");
-    if (!open) {
+    if (!chatVisible()) {
       chatUnread += news.length; updateUnread();
       const last = news[news.length - 1];
       $("chat-peek").textContent = `${last.name}: ${cleanText(last.text)}`;
@@ -779,11 +871,12 @@ function renderChat() {
       peekTimer = setTimeout(() => $("chat-peek").classList.add("hidden"), 3500);
     }
   }
+  if (chatVisible()) { chatUnread = 0; updateUnread(); }
   chatSeen = chat.length ? chat[chat.length - 1].t : 0;
 }
 async function sendChat(e) {
   e.preventDefault();
-  const input = $("chat-input");
+  const input = e.target.querySelector("input");
   const text = cleanText(input.value);
   if (!text || !roomCode) return;
   const t = now();
@@ -859,9 +952,9 @@ async function main() {
   checkVersion();
   $("sound").onclick = () => { soundOn = !soundOn; store("sound", soundOn ? "on" : "off"); paintSound(); play("tap"); toast(soundOn ? "소리를 켰어요." : "소리를 껐어요."); };
   $("home-btn").onclick = goHome;
-  $("chat-toggle").onclick = () => setChatOpen($("chat-panel").classList.contains("hidden"));
-  $("chat-close").onclick = () => setChatOpen(false);
-  $("chat-form").addEventListener("submit", sendChat);
+  $("lobby-chat-form").addEventListener("submit", sendChat);
+  $("game-chat-form").addEventListener("submit", sendChat);
+  $("chat-peek").onclick = () => { if (activeScreen === "game") { tab = "chat"; renderJournal(); } };
   $("name").value = load("name") || "";
   $("create").onclick = createRoom;
   $("join").onclick = () => { if (needName()) joinRoom($("code").value.trim()); };
@@ -879,7 +972,7 @@ async function main() {
     if (bots.length && s.players.length > 2) s.players = s.players.filter((p) => p !== bots[bots.length - 1]);
     return s;
   });
-  ["log", "money", "assets"].forEach((t) => ($(`${t}-tab`).onclick = () => { tab = t; renderJournal(); }));
+  ["log", "money", "assets", "chat"].forEach((t) => ($(`${t}-tab`).onclick = () => { tab = t; renderJournal(); if (t === "chat") setTimeout(() => $("game-chat-input").focus(), 30); }));
   setInterval(tick, 250);
   show("home");
 
@@ -903,4 +996,4 @@ async function main() {
 main().catch((e) => { console.error("게임 시작 실패", e); $("mode-badge").textContent = "게임을 시작하지 못했어요. 새로고침해 주세요."; });
 
 // 테스트용 (화면 검사 스크립트가 읽어요)
-self.__wt = { get state() { return latest; }, myId };
+self.__wt = { get state() { return latest; }, myId, get net() { return net; }, get roomCode() { return roomCode; } };
