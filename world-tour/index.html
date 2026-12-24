@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#192d58">
-<meta name="app-version" content="20261203-0500">
+<meta name="app-version" content="20261224-0458">
 <title>주사위 세계여행</title>
-<link rel="stylesheet" href="board.css?v=20261203-0500">
-<link rel="stylesheet" href="online.css?v=20261203-0500">
+<link rel="stylesheet" href="board.css?v=20261224-0458">
+<link rel="stylesheet" href="online.css?v=20261224-0458">
 </head>
 <body data-screen="home">
 <div id="stage" class="stage">
@@ -15,7 +15,6 @@
   <div class="brand" aria-label="주사위 세계여행"><span class="brand-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 3h10l3 9-4 5 5 12H7l5-12-4-5Z" fill="currentColor"/><path d="M10 25h12" stroke="#192d58" stroke-width="2"/></svg></span><span>주사위 세계여행</span><small>WORLD TOUR</small></div>
   <nav>
     <button id="home-btn" class="header-button hidden"><span data-icon="home"></span>처음으로</button>
-    <button id="chat-toggle" class="header-button hidden" aria-expanded="false"><span data-icon="chat"></span>채팅<span id="chat-unread" class="chat-unread hidden"></span></button>
     <button id="rules" class="header-button"><span data-icon="book"></span>게임 방법</button>
     <button id="sound" class="icon-button" aria-label="소리 끄기" title="소리 끄기" data-icon="sound"></button>
   </nav>
@@ -63,6 +62,11 @@
         <h2>규칙 정하기 <span id="settings-who" class="muted"></span></h2>
         <div class="setting"><span class="setting-name">몇 라운드</span><div id="set-rounds" class="seg" role="group" aria-label="몇 라운드"></div></div>
         <div class="setting"><span class="setting-name">한 차례 시간</span><div id="set-time" class="seg" role="group" aria-label="한 차례 시간"></div></div>
+        <div class="setting"><span class="setting-name">다른 사람 도시 사기</span><div id="set-takeover" class="seg" role="group" aria-label="다른 사람 도시 사기"></div></div>
+      </div>
+      <div id="lobby-chat" class="lobby-col lobby-chat">
+        <h2>채팅</h2>
+        <div class="chat-box"><ul id="lobby-chat-list" class="chat-list" aria-live="polite"></ul><form id="lobby-chat-form" class="chat-form" autocomplete="off"><input id="lobby-chat-input" maxlength="60" placeholder="인사해 볼까요? (60자)" aria-label="채팅 메시지"><button type="submit" class="small-button">보내기</button></form></div>
       </div>
     </div>
     <div class="lobby-foot"><p id="lobby-hint" class="hint" role="status"></p><div class="row"><button id="leave" class="small-button">나가기</button><button id="start" class="big-button hidden">게임 시작</button></div></div>
@@ -82,23 +86,20 @@
  </div></div></div><div class="board-footer"><span id="legend"></span><span id="timer-note"></span></div></section>
  <aside class="sidebar"><section class="traveler-section"><div class="section-heading"><h2>함께하는 여행자</h2><span id="traveler-count"></span></div><div id="players"></div><div id="money-notice" class="money-notice" role="status" aria-live="polite" aria-atomic="true"></div></section>
  <section class="destination-section"><div class="section-heading"><h2 id="detail-heading">여행 안내</h2><span id="detail-tag" class="mini-tag">READY</span></div><div id="destination"></div></section>
- <section class="journal-section"><div class="tabs" role="tablist"><button id="log-tab" class="active" role="tab" aria-selected="true">진행 기록</button><button id="money-tab" role="tab" aria-selected="false">입출금</button><button id="assets-tab" role="tab" aria-selected="false">내 도시 <span id="owned-count">0</span></button></div><div id="journal" class="journal"></div></section>
+ <section class="journal-section"><div class="tabs" role="tablist"><button id="log-tab" class="active" role="tab" aria-selected="true">진행 기록</button><button id="money-tab" role="tab" aria-selected="false">입출금</button><button id="assets-tab" role="tab" aria-selected="false">내 도시 <span id="owned-count">0</span></button><button id="chat-tab" role="tab" aria-selected="false">채팅<span id="chat-unread" class="chat-unread hidden"></span></button></div><div id="journal" class="journal"></div>
+  <div id="game-chat" class="chat-box hidden"><ul id="game-chat-list" class="chat-list" aria-live="polite"></ul><form id="game-chat-form" class="chat-form" autocomplete="off"><input id="game-chat-input" maxlength="60" placeholder="친구에게 한마디 (60자)" aria-label="채팅 메시지"><button type="submit" class="small-button">보내기</button></form></div></section>
  </aside>
 </main>
 
 <div id="order" class="order hidden" role="dialog" aria-label="순서"></div>
-<section id="chat-panel" class="chat-panel hidden" aria-label="채팅">
-  <div class="chat-head"><b>채팅</b><button id="chat-close" class="chat-close" aria-label="채팅 닫기">×</button></div>
-  <ul id="chat-list" class="chat-list" aria-live="polite"></ul>
-  <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-input" maxlength="60" placeholder="메시지 쓰기 (60자)" aria-label="채팅 메시지"><button type="submit" class="small-button">보내기</button></form>
-</section>
+<div id="card-show" class="card-show hidden" aria-live="polite"></div>
 <div id="chat-peek" class="chat-peek hidden" aria-hidden="true"></div>
 <div id="toast" class="toast" role="status"></div>
 </div>
 <dialog id="modal"><div id="modal-content"></div></dialog>
-<script src="firebase-config.js?v=20261203-0500"></script>
-<script src="chat-filter.js?v=20261203-0500"></script>
-<script src="net.js?v=20261203-0500"></script>
-<script type="module" src="app.mjs?v=20261203-0500"></script>
+<script src="firebase-config.js?v=20261224-0458"></script>
+<script src="chat-filter.js?v=20261224-0458"></script>
+<script src="net.js?v=20261224-0458"></script>
+<script type="module" src="app.mjs?v=20261224-0458"></script>
 </body>
 </html>

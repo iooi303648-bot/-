@@ -64,14 +64,16 @@ button:disabled{cursor:default}
 
 /* ---------- 대기실 ---------- */
 .lobby{position:absolute;top:56px;left:0;right:0;bottom:0;display:grid;place-items:center;padding:22px}
-.lobby-card{width:960px;background:#fff;border:1px solid #cad6ea;border-radius:18px;padding:26px 32px 22px;box-shadow:0 6px 0 #d3deef,0 18px 36px #1f3a6b14}
+.lobby-card{width:1180px;background:#fff;border:1px solid #cad6ea;border-radius:18px;padding:26px 32px 22px;box-shadow:0 6px 0 #d3deef,0 18px 36px #1f3a6b14}
 .lobby-head{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:18px;border-bottom:1px solid #e1e8f3}
 .lobby-head h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-1.5px;color:#192d58}
 .sub{margin:6px 0 0;color:#6b7f9e;font-size:15px}
 .lobby-code{display:flex;align-items:center;gap:6px}
 .code-label{font-size:13px;color:#7486a3;margin-right:6px;font-weight:600}
 .lobby-code b{width:44px;height:54px;display:grid;place-items:center;font-size:28px;font-weight:800;color:#1f3560;background:#fffdf8;border:1px solid #cdd8e6;border-top:7px solid #f3be42;border-radius:6px;box-shadow:0 3px 0 #c5d1e2}
-.lobby-body{display:grid;grid-template-columns:1fr 1fr;gap:34px;padding:18px 0}
+.lobby-body{display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:28px;padding:16px 0}
+.lobby.no-chat .lobby-body{grid-template-columns:1fr 1fr}
+.lobby.no-chat .lobby-card{width:960px}
 .lobby-col h2{margin:0 0 12px;font-size:17px;color:#23365b}
 .muted{color:#8796ad;font-weight:500;font-size:14px}
 .lobby-players{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -85,7 +87,7 @@ button:disabled{cursor:default}
 .tag.bot{color:#4f6280;background:#eef2f8;border-color:#d5deeb}
 .row{display:flex;gap:10px;align-items:center}
 #bot-row{margin-top:12px}
-.setting{display:flex;flex-direction:column;gap:9px;margin-bottom:20px}
+.setting{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .setting-name{font-size:15px;font-weight:600;color:#4a5f82}
 .seg{display:flex;gap:8px}
 .seg-button{flex:1;border:1px solid #c3d0e6;border-radius:10px;background:#fff;color:#2c4a7c;font-size:16px;font-weight:600;padding:12px 6px;box-shadow:0 3px 0 #c3d0e6;transition:transform .08s,box-shadow .08s}
@@ -121,9 +123,6 @@ button:disabled{cursor:default}
 .order-card p{margin:14px 0 0;font-size:17px;font-weight:700;color:#3268d7}
 
 /* 채팅 */
-.chat-panel{position:absolute;right:20px;top:66px;width:330px;height:400px;background:#fff;border:1px solid #c7d3e8;border-radius:14px;box-shadow:0 6px 0 #d3deef,0 18px 36px #1f3a6b26;display:flex;flex-direction:column;z-index:35;overflow:hidden}
-.chat-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:#192d58;color:#fff5db;font-size:15px}
-.chat-close{border:0;background:none;color:#c9d5ef;font-size:22px;line-height:1;padding:0 4px}
 .chat-list{list-style:none;margin:0;padding:12px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:7px;background:#f5f8fd}
 .chat-msg{align-self:flex-start;max-width:85%;display:flex;flex-direction:column;gap:2px}
 .chat-msg.mine{align-self:flex-end;align-items:flex-end}
@@ -133,10 +132,71 @@ button:disabled{cursor:default}
 .chat-empty{color:#8796ad;font-size:13px;text-align:center;margin-top:20px}
 .chat-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e1e8f3}
 .chat-form input{flex:1;min-width:0;font:inherit;font-size:14px;border:2px solid #c9d6ec;border-radius:9px;padding:7px 10px;outline:none;background:#f6f9fe}
-.chat-peek{position:absolute;right:20px;top:66px;max-width:330px;background:#192d58;color:#fff5db;border-radius:10px;padding:9px 14px;font-size:14px;z-index:34;box-shadow:0 4px 0 #0f1d3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-peek{cursor:pointer;position:absolute;right:20px;top:66px;max-width:330px;background:#192d58;color:#fff5db;border-radius:10px;padding:9px 14px;font-size:14px;z-index:34;box-shadow:0 4px 0 #0f1d3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .player-card .player-name{font-size:13px}
 .player-card .you-badge{margin-left:3px;font-size:9px;padding:1px 4px}
 /* 큰 화면: 남는 위아래 공간 없이 위에 붙이고, 남색 머리띠는 화면 끝까지 */
 body:before{content:'';position:fixed;left:0;right:0;top:0;height:calc(56px * var(--s,1));background:#192d58;border-bottom:calc(3px * var(--s,1)) solid #f6c755}
 #center-message{word-break:keep-all}
 .player-card small .you-badge{margin:0 4px 0 0;vertical-align:1px}
+
+/* 채팅 상자: 대기실 오른쪽 칸, 게임 중 '채팅' 탭 */
+.chat-box{display:flex;flex-direction:column;border:1px solid #d5e0ef;border-radius:12px;overflow:hidden;background:#fff}
+.lobby-chat .chat-box{height:292px}
+.lobby-chat .chat-list{padding:10px}
+#game-chat{flex:1;min-height:0;margin-top:6px}
+#game-chat .chat-list{padding:8px}
+#game-chat .chat-text{font-size:13px;padding:6px 10px}
+#game-chat .chat-form{padding:7px}
+#game-chat .chat-form input{font-size:13px;padding:6px 8px}
+.tabs button{position:relative}
+.tabs .chat-unread{top:-6px;right:-16px}
+
+/* 건물 고르기 */
+.pick-head{font-size:13px;color:#4a5f82;margin:0 0 7px}
+.pick-head b{color:#1f3560}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pick{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #d3deee;border-radius:10px;padding:6px 4px 5px;background:#f8fbff;cursor:pointer;font-size:13px;color:#1f3560}
+.pick input{position:absolute;top:5px;left:5px;width:15px;height:15px;accent-color:#3268d7;margin:0}
+.pick .building-figure{width:30px;height:30px;flex:none}
+.pick-name{font-weight:700}
+.pick-cost{font-size:11px;color:#4a5f82}
+.pick:has(input:checked:not(:disabled)){border-color:#3268d7;background:#eaf1ff;box-shadow:inset 0 0 0 1px #3268d7}
+.pick.has{background:#f1f6ee;border-color:#bcd6ae}
+.pick.has .pick-cost{color:#3a7a35;font-weight:700}
+.pick.off:not(.has){opacity:.5;cursor:not-allowed}
+.lap-note{color:#b0562f;margin:6px 0 0!important}
+.pick-total{font-size:12px;color:#4a5f82;margin:7px 0 4px;line-height:1.5}
+.pick-total b{color:#1f3560;font-size:14px}
+.cash-out{color:#d0452f;font-weight:700}
+.action-button:disabled{opacity:.5;cursor:not-allowed}
+.banner-figures{display:flex;margin-left:auto}
+.banner-figures .building-figure{width:30px!important;height:30px!important;margin-left:-4px}
+.mini-figs{display:inline-flex;margin-left:4px}
+.mini-figs .building-figure{width:18px!important;height:18px!important;margin-right:-3px!important}
+
+/* 판 위 여러 건물 */
+.buildings.multi{display:flex}
+.buildings.multi .building-figure{margin-left:-9px}
+.buildings.multi .building-figure:first-child{margin-left:0}
+
+/* 사들이기 · 팔기 */
+.takeover-box,.sell-box{border-radius:11px;padding:10px 12px;margin:6px 0 10px;font-size:13px;line-height:1.65}
+.takeover-box{background:#fff6df;border:1px solid #f0d488;color:#6b4d0f}
+.sell-box{background:#fff0ec;border:1px solid #f2c0b3;color:#7a2f20}
+.takeover-box p,.sell-box p{margin:4px 0 0}
+.takeover-box b:first-child,.sell-box b:first-child{font-size:15px}
+.sell-list{display:flex;flex-direction:column}
+.sell-item{width:100%;border:0;border-bottom:1px solid #e3e9f2;background:none;cursor:pointer;text-align:left}
+.sell-item:hover{background:#fff5f2}
+.cash-in{color:#2f8a4e!important;font-weight:700;font-size:13px!important}
+
+/* 행운 카드 보여 주기 */
+.card-show{position:absolute;left:445px;top:225px;width:340px;z-index:30;cursor:pointer;animation:card-pop .35s cubic-bezier(.2,1.5,.5,1)}
+.lucky-card{background:#fffaf0;border:2px solid #f3be42;border-radius:16px;padding:16px 20px;box-shadow:0 6px 0 #e0a52a,0 18px 40px #1f3a6b40;text-align:center;color:#3b2c0b}
+.lucky-kicker{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;color:#a5741a}
+.lucky-kicker .icon{width:16px;height:16px}
+.lucky-card b{display:block;font-size:22px;margin:6px 0 4px;color:#1f3560}
+.lucky-card p{margin:0;font-size:14px;line-height:1.6}
+@keyframes card-pop{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.rules-list li{margin-bottom:4px}
