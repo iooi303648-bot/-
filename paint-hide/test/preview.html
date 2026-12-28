@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{width:1366px;height:650px;display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+import { createWorld } from "../world.mjs";
+const w = createWorld(document.getElementById("c"));
+w.resize(1366, 650, 1);
+w.setRole("hider", { id: "me" });
+self.W = w;
+w.start();
+</script>
