@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../engine.mjs";
-import { WORDS, MIX_COUNT, offer, poolSize } from "../words.mjs";
+import { WORDS, offer, poolSize } from "../words.mjs";
 import { effective } from "../board.mjs";
 const T = 1000000;
 function room(n = 3, set = {}) {
@@ -15,14 +15,18 @@ const pick = (s, w = "눈사람") => E.chooseWord(s, E.drawerId(s), w, "자연",
 test("제시어: 2000개 넘고 겹치지 않아요", () => {
   assert.ok(WORDS.length >= 2000, WORDS.length);
   assert.equal(new Set(WORDS.map((w) => E.normalize(w.w))).size, WORDS.length);
-  assert.ok(MIX_COUNT >= 10000);
   assert.ok(WORDS.every((w) => w.w.length <= 20 && /^[가-힣 ]+$/.test(w.w)));
   for (const lv of E.LEVELS) assert.ok(poolSize(lv) >= 300);
+});
+test("제시어: 꾸미는 말, 속담, 사자성어 없이 낱말만 나와요", () => {
+  assert.ok(!E.LEVELS.includes("mix"));
+  assert.ok(WORDS.every((w) => !["속담과 표현", "사자성어"].includes(w.cat)));
+  const ids = new Set(WORDS.map((w) => w.id));
+  for (const lv of [...E.LEVELS, "mix"]) for (let i = 0; i < 200; i++) assert.ok(offer(lv).every((o) => ids.has(o.w))); // 예전 방에 섞기가 남아 있어도 낱말만
 });
 test("제시어: 나온 말은 다시 안 나와요", () => {
   const used = [];
   for (let i = 0; i < 100; i++) { const o = offer("easy", used); assert.equal(o.length, 3); assert.ok(o.every((x) => !used.includes(x.id))); used.push(o[0].id); }
-  assert.equal(offer("mix", []).length, 3);
   assert.equal(offer("easy", WORDS.map((w) => w.id)).length, 3); // 다 나와도 멈추지 않아요
 });
 test("제시어는 방 정보에 그대로 안 적혀요", () => {

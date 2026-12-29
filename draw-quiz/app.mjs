@@ -1,10 +1,10 @@
 // 쓱쓱 그림퀴즈 — 화면과 버튼, 그림판, 친구 연결
-import * as E from "./engine.mjs?v=20261229-0144";
-import { offer, LEVEL_OPTIONS, WORDS } from "./words.mjs?v=20261229-0144";
-import { createBoard, attachPen, createSender, createReceiver, COLORS, SIZES, CHUNK_MAX } from "./board.mjs?v=20261229-0144";
-import { friend as face } from "./friends.mjs?v=20261229-0144";
-import { SKETCHES } from "./sketches.mjs?v=20261229-0144";
-const VERSION = "20261229-0144";
+import * as E from "./engine.mjs?v=20261229-0221";
+import { offer, LEVEL_OPTIONS, WORDS } from "./words.mjs?v=20261229-0221";
+import { createBoard, attachPen, createSender, createReceiver, COLORS, SIZES, CHUNK_MAX } from "./board.mjs?v=20261229-0221";
+import { friend as face } from "./friends.mjs?v=20261229-0221";
+import { SKETCHES } from "./sketches.mjs?v=20261229-0221";
+const VERSION = "20261229-0221";
 const { cleanText } = self.ChatFilter;
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
