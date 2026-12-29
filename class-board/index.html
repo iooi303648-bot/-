@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-title" content="알림판">
+<meta name="theme-color" content="#1f5642">
+<title>우리 반 알림판</title>
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#1f5642;color:#fcfdf7;font:18px/1.5 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;border:12px solid #a66f3e;border-bottom-width:20px}
+main{flex:1;display:flex;flex-direction:column;gap:14px;width:100%;max-width:640px;margin:0 auto;padding:20px 18px 22px}
+h1{margin:0;font-size:27px;font-weight:400}
+h2{margin:0 0 6px;font-size:18px;font-weight:400;color:#ffe278}
+label{font-size:18px;color:#ffe278}
+textarea{display:block;width:100%;flex:1;min-height:190px;border:0;border-radius:16px;padding:16px;font:26px/1.4 Jua,"Apple SD Gothic Neo",sans-serif;color:#1c2034;background:#fff;resize:none}
+button{font:inherit;border:0;border-radius:16px;min-height:52px;padding:0 18px;color:#1c2034;cursor:pointer}
+button:disabled{opacity:.55}
+#send{background:#ffd03e;font-size:25px;min-height:66px;box-shadow:0 5px 0 #d69814}
+#send:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #d69814}
+#clear{background:#e6efe9;box-shadow:0 4px 0 #a9c2b5}
+#clear:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #a9c2b5}
+:focus-visible{outline:4px solid #8cceff;outline-offset:2px}
+#state{min-height:28px;margin:0;font-size:19px;text-align:center}
+#state.good{color:#a9f0c0}#state.bad{color:#ffc3cd}
+#now{background:#17432f;border-radius:16px;padding:12px 16px}
+#now p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app" hidden>
+  <h1>우리 반 알림판</h1>
+  <section id="now"><h2 id="pc">교실 화면을 확인하는 중…</h2><p id="shown"></p></section>
+  <label for="text">교실 화면에 띄울 말</label>
+  <textarea id="text" maxlength="500"></textarea>
+  <button id="send">교실 화면에 띄우기</button>
+  <p id="state" role="status"></p>
+  <button id="clear">교실 화면 글 지우기</button>
+</main>
+<main id="none" hidden><h1>우리 반 알림판</h1><p>교실 컴퓨터의 알림판에서 <b>휴대폰 연결</b>을 누르고, 나오는 QR을 휴대폰 카메라로 찍어 주세요.</p></main>
+<script type="module">
+// 교실 컴퓨터의 알림판으로 글을 보내요. 열쇠는 주소의 # 뒤에만 있어서 서버로 안 가요.
+const DB = new URLSearchParams(location.search).get("test") === "1" && location.hostname === "localhost" ? location.origin : "https://davinchcode-d6858-default-rtdb.asia-southeast1.firebasedatabase.app";
+const $ = (id) => document.getElementById(id), enc = new TextEncoder();
+const key = location.hash.slice(1), ready = /^[\w-]{22}$/.test(key);
+$(ready ? "app" : "none").hidden = false;
+addEventListener("hashchange", () => location.reload());
+const part = async (use) => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`${use}:${key}`)));
+const url64 = (b) => btoa(String.fromCharCode(...b)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+let place, lockKey, signKey;
+async function setup() {
+  place = "nb-" + [...await part("place")].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  lockKey = await crypto.subtle.importKey("raw", await part("lock"), "AES-CBC", false, ["encrypt", "decrypt"]);
+  signKey = await crypto.subtle.importKey("raw", await part("sign"), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+async function lock(data) {
+  const iv = crypto.getRandomValues(new Uint8Array(16)), body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CBC", iv }, lockKey, enc.encode(JSON.stringify(data))));
+  const all = new Uint8Array([...iv, ...body]), sign = new Uint8Array(await crypto.subtle.sign("HMAC", signKey, all));
+  return url64(new Uint8Array([...all, ...sign]));
+}
+async function open(raw, kind) {
+  try {
+    const all = bytes(raw.s), n = all.length - 32;
+    if (!await crypto.subtle.verify("HMAC", signKey, all.slice(n), all.slice(0, n))) return null;
+    const m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-CBC", iv: all.slice(0, 16) }, lockKey, all.slice(16, n))));
+    return m.k === kind ? m : null;
+  } catch { return null; }
+}
+async function call(path, body) {
+  const r = await fetch(`${DB}/rooms/${path}.json`, body ? { method: "PUT", body: JSON.stringify(body), signal: AbortSignal.timeout(8000) } : { cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+let waiting = 0, sentAt = 0, beat = 0, beatHere = 0;
+const say = (t, c = "") => { $("state").textContent = t; $("state").className = c; };
+async function look() {
+  try {
+    const a = await open(await call(place + "-a"), "seen");
+    if (a && a.at !== beat) { beatHere = beat || Date.now() - a.at < 60000 ? Date.now() : 0; beat = a.at; }
+    const on = beatHere && Date.now() - beatHere < 45000;
+    $("pc").textContent = on ? "지금 교실 화면" : "교실 컴퓨터의 알림판이 꺼져 있어요";
+    $("shown").textContent = a && on ? a.text || "(글이 없어요)" : "";
+    if (waiting && a && a.seen >= waiting) { waiting = 0; say("교실 화면에 떴어요!", "good"); }
+  } catch { $("pc").textContent = "인터넷 연결을 확인해 주세요"; $("shown").textContent = ""; }
+  if (waiting && Date.now() - sentAt > 12000) { waiting = 0; say("보냈지만 교실 컴퓨터가 아직 못 받았어요. 알림판을 켜면 떠요.", "bad"); }
+}
+async function send(text) {
+  $("send").disabled = $("clear").disabled = true; say("보내는 중…");
+  try {
+    const old = await open(await call(place), "say"), t = Math.max(Date.now(), (old?.t || 0) + 1);
+    await call(place, { s: await lock({ k: "say", text, t }), t });
+    waiting = t; sentAt = Date.now();
+  } catch { say("보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.", "bad"); }
+  $("send").disabled = $("clear").disabled = false;
+}
+if (ready) {
+  await setup();
+  $("send").onclick = () => { const t = $("text").value.trim(); t ? send(t) : ($("text").focus(), say("띄울 말을 먼저 써 주세요.", "bad")); };
+  $("clear").onclick = () => send("");
+  const loop = async () => { if (!document.hidden) await look(); setTimeout(loop, waiting ? 700 : 2500); };
+  loop();
+}
+</script>
+</body>
+</html>
