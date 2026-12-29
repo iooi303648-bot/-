@@ -4,7 +4,7 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 export const LAP_OPTIONS = [1, 2, 3];          // 한 사람이 몇 번씩 그릴까요
 export const TIME_OPTIONS = [60, 90, 120];     // 그리는 시간 (초)
-export const LEVELS = ["easy", "normal", "hard", "all", "mix"];
+export const LEVELS = ["easy", "normal", "hard", "all"];
 export const FINISH_OPTIONS = ["first", "everyone"]; // 한 명이 맞히면 끝 / 모두 맞힐 때까지
 export const PICK_SEC = 15, IDLE_SEC = 20, SHOW_SEC = 7;
 const USED_MAX = 400;
