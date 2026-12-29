@@ -1,17 +1,13 @@
 // 쓱쓱 그림퀴즈 — 화면과 버튼, 그림판, 친구 연결
-import * as E from "./engine.mjs?v=20261229-0053";
-import { offer, LEVEL_OPTIONS, WORDS } from "./words.mjs?v=20261229-0053";
-import { createBoard, attachPen, createSender, createReceiver, COLORS, SIZES, CHUNK_MAX } from "./board.mjs?v=20261229-0053";
-import { SKETCHES } from "./sketches.mjs?v=20261229-0053";
-const VERSION = "20261229-0053";
+import * as E from "./engine.mjs?v=20261229-0144";
+import { offer, LEVEL_OPTIONS, WORDS } from "./words.mjs?v=20261229-0144";
+import { createBoard, attachPen, createSender, createReceiver, COLORS, SIZES, CHUNK_MAX } from "./board.mjs?v=20261229-0144";
+import { friend as face } from "./friends.mjs?v=20261229-0144";
+import { SKETCHES } from "./sketches.mjs?v=20261229-0144";
+const VERSION = "20261229-0144";
 const { cleanText } = self.ChatFilter;
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
-// ---------- 지우개 친구 ----------
-const SEAT = ["#5b9bf0", "#ef7d6b", "#55b96b", "#f3b63c", "#a57be0", "#f086b4", "#3fb8b0", "#9a7b5f"];
-const face = (i) => `<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M7 10Q7 3 14 3h12q7 0 7 7v10H7Z" fill="#fff" stroke="#20323a" stroke-width="2.5"/><path d="M5 19h30v19q0 5-5 5H10q-5 0-5-5Z" fill="${SEAT[i % 8]}" stroke="#20323a" stroke-width="2.5"/><path d="M5 25h30" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="12" r="2.2" fill="#20323a"/><circle cx="25" cy="12" r="2.2" fill="#20323a"/><path d="M17 15.5q3 2.6 6 0" stroke="#20323a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
-$("brand-face").innerHTML = face(3);
 
 // ---------- 저장 ----------
 const load = (k) => { try { return localStorage.getItem(`dq-${k}`); } catch { return null; } };
@@ -49,7 +45,7 @@ function show(id) {
   for (const x of ["home", "lobby", "game"]) $(x).classList.toggle("hidden", x !== id);
   $("home-btn").classList.toggle("hidden", id === "home");
   if (id !== "game") { $("order").classList.add("hidden"); closeModal(); }
-  screen = id;
+  screen = document.body.dataset.screen = id;
 }
 async function act(fn) {
   try {
@@ -181,7 +177,7 @@ function renderLobby() {
   const s = state, host = s.hostId === myId, st = s.settings;
   $("lobby-title").textContent = practice ? "혼자 연습하기" : "친구를 기다리는 중";
   $("lobby-code").innerHTML = practice ? "" : `방 번호 <b>${code}</b>`;
-  $("lobby-players").innerHTML = s.players.map((p, i) => `<li>${face(i)}${esc(p.name)}${p.id === myId ? " (나)" : ""}${p.id === s.hostId ? '<span class="tag">방장</span>' : ""}${p.bot ? '<span class="tag">로봇</span>' : ""}${host && p.id !== myId && !p.bot ? `<button class="small-button" data-kick="${esc(p.id)}">내보내기</button>` : ""}</li>`).join("") + Array.from({ length: (practice ? 7 : 8) - s.players.length }, () => '<li class="empty">빈 자리</li>').join("");
+  $("lobby-players").innerHTML = s.players.map((p, i) => `<li class="seat${i}">${face(i)}<div class="who"><b>${esc(p.name)}${p.id === myId ? " (나)" : ""}</b><div class="meta">${p.id === s.hostId ? '<span class="tag">방장</span>' : ""}${p.bot ? '<span class="tag">로봇</span>' : ""}${host && p.id !== myId && !p.bot ? `<button class="small-button" data-kick="${esc(p.id)}">내보내기</button>` : ""}</div></div></li>`).join("") + Array.from({ length: (practice ? 7 : 8) - s.players.length }, () => '<li class="empty">빈 자리</li>').join("");
   $("lobby-players").querySelectorAll("[data-kick]").forEach((b) => (b.onclick = () => kick(b.dataset.kick)));
   $("bot-row").classList.toggle("hidden", !practice);
   $("bot-add").disabled = s.players.length >= 7; $("bot-remove").disabled = s.players.length <= 2;
@@ -289,8 +285,8 @@ function renderGame() {
   const t = Date.now();
   listHtml = put($("players"), s.players.map((p) => {
     const isD = p.id === d?.id && s.phase !== "over", got = (s.solved || []).find((x) => x.id === p.id), b = bubbles.get(p.id), talk = b && b.until > t;
-    const st = p.left ? "나갔어요" : talk ? esc(b.text) : isD ? (s.phase === "pick" ? "고르는 중" : "그리는 사람") : got ? `맞혔어요 +${got.pts}` : "";
-    return `<li class="${p.id === myId ? "me" : ""} ${isD ? "drawing" : got ? "solved" : ""} ${p.left ? "gone" : ""}">${face(p.seat)}<div class="who"><div class="nm">${esc(p.name)}</div>${st ? `<div class="st ${talk ? "talk" : ""}">${st}</div>` : ""}</div><span class="sc">${p.score}</span>${host && !practice && p.id !== myId && !p.left && s.phase !== "over" ? `<button class="kick" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} 내보내기">×</button>` : ""}</li>`;
+    const st = p.left ? "나갔어요" : talk ? esc(b.text) : isD ? (s.phase === "pick" ? "고르는 중" : "그리는 중") : got ? `맞혔어요 +${got.pts}` : "";
+    return `<li class="seat${p.seat % 8} ${p.id === myId ? "me" : ""} ${isD ? "drawing" : got ? "solved" : ""} ${p.left ? "gone" : ""}">${isD || got ? face(p.seat, "open", true) : face(p.seat)}${st ? `<div class="st ${talk ? "talk" : ""}"><span>${st}</span></div>` : ""}<div class="stand"><span class="nm">${esc(p.name)}</span><span class="sc">${p.score}</span></div>${host && !practice && p.id !== myId && !p.left && s.phase !== "over" ? `<button class="kick" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} 내보내기">×</button>` : ""}</li>`;
   }).join(""), listHtml);
   // 가운데 안내
   let html = "", cls = "hidden";
@@ -325,6 +321,8 @@ function clockUi() {
       if (word.length > 7) cls = word.length > 12 ? "long xl" : "long";
     }
   }
+  else if (s.phase === "pick") { html = "제시어를 고르는 시간"; cls = "wait"; }
+  else if (s.phase === "show") { html = "다음 그림을 기다려요"; cls = "wait"; }
   $("word").className = cls;
   wordHtml = put($("word"), html, wordHtml);
 }
@@ -448,15 +446,8 @@ function renderRooms() {
 }
 $("room-list").onclick = (e) => { const b = e.target.closest("[data-room]"); if (b && needName()) joinRoom(b.dataset.room); };
 
-// ---------- 첫 화면 그림 ----------
-function homeArt() {
-  const b = createBoard($("home-canvas")), names = Object.keys(SKETCHES);
-  let i = Math.floor(Math.random() * names.length), steps = [], at = 0, hold = 0;
-  const next = () => { b.clear(); const ops = SKETCHES[names[i++ % names.length]]; steps = ops.flatMap((op, n) => (op[0] === 0 ? Array.from({ length: Math.ceil((op.length - 5) / 4) + 1 }, (_, k) => [n, Math.min(op.length, 5 + k * 4)]) : [[n, op.length]])).map(([n, l]) => ops.slice(0, n + 1).map((o, k) => (k === n ? o.slice(0, l) : o))); at = 0; hold = 0; };
-  next();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return b.sync(steps[steps.length - 1]);
-  setInterval(() => { if (screen !== "home" || document.hidden) return; if (at < steps.length) b.sync(steps[at++]); else if (++hold > 60) next(); }, 40);
-}
+// ---------- 첫 화면 친구들 ----------
+const homeArt = () => { $("cast").innerHTML = face(1, "open", true) + face(2) + face(0, "open", true) + face(5) + face(4, "open", true); };
 async function checkVersion() {
   if (location.protocol === "file:") return;
   try {

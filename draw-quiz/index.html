@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="20261229-0053">
+<meta name="app-version" content="20261229-0144">
 <title>쓱쓱 그림퀴즈</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="style.css?v=20261229-0053">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css?v=20261229-0144">
 </head>
-<body>
+<body data-screen="home">
+<div id="scene" aria-hidden="true"><i class="beam a"></i><i class="beam b"></i><i class="beam c"></i><i class="floor"></i><i class="curtain left"></i><i class="curtain right"></i><i class="valance"></i></div>
 <div id="stage">
   <header class="topbar">
-    <div class="brand"><span id="brand-face"></span>쓱쓱 그림퀴즈</div>
+    <div class="brand">쓱쓱 그림퀴즈</div>
     <nav>
       <button id="home-btn" class="top-button hidden">처음으로</button>
       <button id="rules" class="top-button">게임 방법</button>
@@ -21,9 +22,9 @@
   </header>
 
   <main id="home" class="screen">
-    <div class="pad home-pad"><canvas id="home-canvas" aria-label="그림이 저절로 그려지는 스케치북"></canvas></div>
+    <div class="marquee"><h1><span>쓱쓱</span>그림퀴즈</h1></div>
+    <div id="cast" aria-hidden="true"></div>
     <section class="card entry">
-      <h1>쓱쓱 그림퀴즈</h1>
       <label for="name">내 이름</label>
       <input id="name" maxlength="8" autocomplete="off" placeholder="이름을 써 주세요">
       <button id="create" class="main-button" disabled>새 방 만들기</button>
@@ -56,33 +57,31 @@
   </main>
 
   <main id="game" class="screen hidden">
-    <ul id="players"></ul>
-    <section class="center">
-      <div class="wordbar"><span id="round"></span><div id="word"></div><span id="time" role="timer"></span></div>
-      <div class="pad"><div id="timebar"><i></i></div><canvas id="board" aria-label="그림판"></canvas><div id="cover" class="hidden"></div></div>
-      <div id="tools" class="bottom hidden">
-        <div id="colors" role="group" aria-label="색"></div>
-        <div id="sizes" role="group" aria-label="굵기"></div>
+    <div class="frame"><div class="pad"><canvas id="board" aria-label="그림판"></canvas><div id="cover" class="hidden"></div></div></div>
+    <section class="desk">
+      <div class="wordbar"><span id="time" role="timer"></span><div class="wordbox"><span id="round"></span><div id="word"></div><div id="timebar"><i></i></div></div></div>
+      <aside class="card side"><div class="side-head"><h2>정답과 채팅</h2><button type="button" class="small-button" id="letters"></button></div><ul id="chat-list" class="chat-list"></ul></aside>
+      <div id="tools" class="hidden">
+        <div class="paints"><div id="colors" role="group" aria-label="색"></div><div id="sizes" role="group" aria-label="굵기"></div></div>
         <div class="tool-row">
           <button class="tool" data-tool="pen">펜</button><button class="tool" data-tool="fill">채우기</button><button class="tool" data-tool="erase">지우개</button>
           <button class="tool" id="undo">되돌리기</button><button class="tool" id="wipe">모두 지우기</button><button class="tool pass" id="pass">넘기기</button>
         </div>
       </div>
-      <form id="answer-form" class="bottom">
+      <form id="answer-form">
         <input id="answer" maxlength="60" autocomplete="off" aria-label="정답이나 하고 싶은 말">
         <button class="main-button" id="answer-send">보내기</button>
-        <button type="button" class="small-button" id="letters"></button>
       </form>
     </section>
-    <aside class="card side"><h2>정답과 채팅</h2><ul id="chat-list" class="chat-list"></ul></aside>
+    <ul id="players"></ul>
   </main>
   <div id="order" class="hidden"></div>
   <div id="toast" role="status"></div>
 </div>
 <dialog id="modal"><div id="modal-content"></div></dialog>
-<script src="firebase-config.js?v=20261229-0053"></script>
-<script src="chat-filter.js?v=20261229-0053"></script>
-<script src="net.js?v=20261229-0053"></script>
-<script type="module" src="app.mjs?v=20261229-0053"></script>
+<script src="firebase-config.js?v=20261229-0144"></script>
+<script src="chat-filter.js?v=20261229-0144"></script>
+<script src="net.js?v=20261229-0144"></script>
+<script type="module" src="app.mjs?v=20261229-0144"></script>
 </body>
 </html>

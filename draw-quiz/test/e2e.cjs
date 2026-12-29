@@ -134,7 +134,7 @@ const pointer = (page, type, pts, id, { end = true } = {}) => page.evaluate(([ty
 
   // 내보내기
   const out = s.players.find((p) => p.id !== s.hostId);
-  await A.page.click(`[data-kick="${out.id}"]`); await byName[out.name].page.waitForSelector("#home:not(.hidden)");
+  await A.page.click(`#players [data-kick="${out.id}"]`); await byName[out.name].page.waitForSelector("#home:not(.hidden)");
   log("내보내기:", out.name);
   for (let i = 0; i < 30; i++) { s = await getRoom(code); if (s.phase === "over") break; await hurry(A.page); await sleep(350); }
   assert.equal(s.phase, "over");

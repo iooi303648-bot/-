@@ -23,7 +23,8 @@
 | `engine.mjs` | 규칙, 점수, 힌트 |
 | `words.mjs` | 제시어 |
 | `board.mjs` | 그림판, 펜 입력, 그림 보내기와 받기 |
-| `sketches.mjs` | 연습 로봇과 첫 화면의 그림 |
+| `sketches.mjs` | 연습 로봇의 그림 |
+| `friends.mjs` | 미술 도구 친구 8명 그림 |
 | `app.mjs` | 화면, 버튼, 채팅 |
 | `net.js` | 온라인 연결 (Firebase) |
 
