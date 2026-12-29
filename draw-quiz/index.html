@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="20261229-0144">
+<title>쓱쓱 그림퀴즈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css?v=20261229-0144">
+</head>
+<body data-screen="home">
+<div id="scene" aria-hidden="true"><i class="beam a"></i><i class="beam b"></i><i class="beam c"></i><i class="floor"></i><i class="curtain left"></i><i class="curtain right"></i><i class="valance"></i></div>
+<div id="stage">
+  <header class="topbar">
+    <div class="brand">쓱쓱 그림퀴즈</div>
+    <nav>
+      <button id="home-btn" class="top-button hidden">처음으로</button>
+      <button id="rules" class="top-button">게임 방법</button>
+      <button id="sound" class="top-button">소리 켜짐</button>
+    </nav>
+  </header>
+
+  <main id="home" class="screen">
+    <div class="marquee"><h1><span>쓱쓱</span>그림퀴즈</h1></div>
+    <div id="cast" aria-hidden="true"></div>
+    <section class="card entry">
+      <label for="name">내 이름</label>
+      <input id="name" maxlength="8" autocomplete="off" placeholder="이름을 써 주세요">
+      <button id="create" class="main-button" disabled>새 방 만들기</button>
+      <h2>열려 있는 방</h2>
+      <ul id="room-list"></ul>
+      <div class="entry-foot">
+        <details><summary>방 번호로 들어가기</summary><div class="code-row"><input id="code" inputmode="numeric" maxlength="4" placeholder="4자리" aria-label="방 번호"><button id="join" class="small-button">들어가기</button></div></details>
+        <button id="practice" class="small-button">혼자 연습하기</button>
+      </div>
+      <p id="mode-badge">온라인에 연결하는 중…</p>
+    </section>
+  </main>
+
+  <main id="lobby" class="screen hidden">
+    <section class="card lobby-card">
+      <div class="lobby-head"><h1 id="lobby-title"></h1><div id="lobby-code"></div></div>
+      <div class="lobby-cols">
+        <div><h2>친구들 <small>(2~8명)</small></h2><ul id="lobby-players"></ul>
+          <div id="bot-row" class="hidden"><button id="bot-add" class="small-button">로봇 추가</button><button id="bot-remove" class="small-button">로봇 빼기</button></div></div>
+        <div><h2>규칙 정하기 <small id="settings-who"></small></h2>
+          <h3>제시어</h3><div id="set-level" class="seg"></div>
+          <h3>그리는 시간</h3><div id="set-time" class="seg"></div>
+          <h3>한 사람이 그리는 횟수</h3><div id="set-laps" class="seg"></div>
+          <h3>언제 다음 문제로 갈까요</h3><div id="set-finish" class="seg"></div></div>
+        <div class="lobby-chat" id="lobby-chat"><h2>채팅</h2><ul id="lobby-chat-list" class="chat-list"></ul>
+          <form id="lobby-form" class="chat-form"><input maxlength="60" autocomplete="off" placeholder="친구들과 이야기해요" aria-label="채팅"><button class="small-button">보내기</button></form></div>
+      </div>
+      <div class="lobby-foot"><span id="lobby-hint"></span><button id="leave" class="small-button">나가기</button><button id="start" class="main-button">게임 시작</button></div>
+    </section>
+  </main>
+
+  <main id="game" class="screen hidden">
+    <div class="frame"><div class="pad"><canvas id="board" aria-label="그림판"></canvas><div id="cover" class="hidden"></div></div></div>
+    <section class="desk">
+      <div class="wordbar"><span id="time" role="timer"></span><div class="wordbox"><span id="round"></span><div id="word"></div><div id="timebar"><i></i></div></div></div>
+      <aside class="card side"><div class="side-head"><h2>정답과 채팅</h2><button type="button" class="small-button" id="letters"></button></div><ul id="chat-list" class="chat-list"></ul></aside>
+      <div id="tools" class="hidden">
+        <div class="paints"><div id="colors" role="group" aria-label="색"></div><div id="sizes" role="group" aria-label="굵기"></div></div>
+        <div class="tool-row">
+          <button class="tool" data-tool="pen">펜</button><button class="tool" data-tool="fill">채우기</button><button class="tool" data-tool="erase">지우개</button>
+          <button class="tool" id="undo">되돌리기</button><button class="tool" id="wipe">모두 지우기</button><button class="tool pass" id="pass">넘기기</button>
+        </div>
+      </div>
+      <form id="answer-form">
+        <input id="answer" maxlength="60" autocomplete="off" aria-label="정답이나 하고 싶은 말">
+        <button class="main-button" id="answer-send">보내기</button>
+      </form>
+    </section>
+    <ul id="players"></ul>
+  </main>
+  <div id="order" class="hidden"></div>
+  <div id="toast" role="status"></div>
+</div>
+<dialog id="modal"><div id="modal-content"></div></dialog>
+<script src="firebase-config.js?v=20261229-0144"></script>
+<script src="chat-filter.js?v=20261229-0144"></script>
+<script src="net.js?v=20261229-0144"></script>
+<script type="module" src="app.mjs?v=20261229-0144"></script>
+</body>
+</html>
